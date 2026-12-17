@@ -2235,7 +2235,7 @@ const Q = {
   track(dt) {
     if (dt > 0.25) { this.acc = 0; this.n = 0; return; }       // onglet en pause : on ignore
     this.acc += dt; this.n++;
-    if (this.acc < 1) return;
+    if (this.acc < 0.5) return;   // mesure toutes les 0,5 s : une rafale qui fait ramer est corrigée vite
     const fps = this.n / this.acc; this.acc = 0; this.n = 0;
     if (this.cool > 0) { this.cool--; return; }
     if (this.mode !== 'auto') return;
@@ -2245,7 +2245,7 @@ const Q = {
       PACE.div = Math.max(PACE.div + 1, Math.round(PACE.hz / 30)); this.cool = 2; this.good = 0; save.pace30 = 1; persist();
     }
     else if (fps < cap * 0.85 && this.tier < TIERS.length - 1) { const t = Math.min(TIERS.length - 1, this.tier + (fps < cap * 0.63 ? 2 : 1)); this.ceiling = t; this.good = 0; this.set(t); }   // gros ralentissement : on descend de 2 crans d'un coup
-    else if (fps > cap * 0.96 && this.tier > this.ceiling) { if (++this.good >= 15) { this.good = 0; this.set(this.tier - 1); } }
+    else if (fps > cap * 0.96 && this.tier > this.ceiling) { if (++this.good >= 30) { this.good = 0; this.set(this.tier - 1); } }   // 15 s parfaites avant de remonter
     else this.good = 0;
   },
 };
@@ -2293,12 +2293,32 @@ const Bench = {
     if (ms == null || Q.mode !== 'auto') return;
     let t = BENCH_MS.findIndex(v => ms < v); if (t < 0) t = TIERS.length - 1;
     Bench.ms = ms; Q.ceiling = t; Q.cool = 2; Q.good = 0;
+    // Le test mesure une scène calme ; une rafale (ondes, frôlements, fumée colorée) coûte 2 à 3 fois plus.
+    // Sur téléphone on démarre donc un cran en dessous : le jeu remonte tout seul s'il tient 60 images/s pendant 15 s.
+    if (IS_MOBILE) t = Math.min(TIERS.length - 1, t + 1);
     if (t !== Q.tier) Q.set(t); else { save.autoTier = t; persist(); }
     if (t === TIERS.length - 1 && save.pace30 && ms > BENCH_MS[BENCH_MS.length - 1] * 1.6) PACE.force30 = true;   // téléphone très modeste déjà vu : cadence 30 dès le départ
     else if (t < TIERS.length - 1) delete save.pace30;
   },
 };
-let NOW = 0, FRAME = 0, LOFX = false;   // LOFX : téléphone modeste, effets de dessin simplifiés
+let NOW = 0, FRAME = 0, LOFX = false;
+/* Petits points (particules, étoiles, poussière) dessinés en groupe : un seul tracé par couleur et niveau d'opacité,
+   au lieu d'un ordre de dessin par point. Sur un petit téléphone, c'est le nombre d'ordres qui coûte, pas leur taille. */
+const DotBatch = {
+  g: new Map(), L: 6,
+  add(rgb, a, x, y, r) {
+    const q = Math.round(Math.min(1, a) * this.L); if (q <= 0) return;
+    const k = rgb + '|' + q; let arr = this.g.get(k); if (!arr) { arr = []; this.g.set(k, arr); }
+    arr.push(x - r, y - r, r * 2);
+  },
+  flush(c) {
+    for (const [k, arr] of this.g) {
+      if (!arr.length) continue;
+      const i = k.lastIndexOf('|'); c.fillStyle = `rgba(${k.slice(0, i)},${(k.slice(i + 1) / this.L).toFixed(3)})`;
+      c.beginPath(); for (let j = 0; j < arr.length; j += 3) c.rect(arr[j], arr[j + 1], arr[j + 2], arr[j + 2]); c.fill(); arr.length = 0;
+    }
+  },
+};   // LOFX : téléphone modeste, effets de dessin simplifiés
 // Copie demi-résolution du canvas, faite au plus une fois par image (bien moins cher que recopier le canvas sur lui-même)
 function makeSnap() {
   return { c: document.createElement('canvas'), x: null, f: -1,
@@ -3513,16 +3533,21 @@ const Light = {
 // Rayons de lumière à chaque onde : dessinés en pleine résolution (nets), effilés et fondus
 function drawRays(list = G.waves, T = G.T, yFn = sy) {
   ctx.globalCompositeOperation = 'lighter';
-  for (const w of list) {
+  // Faisceaux = l'effet le plus lourd en rafale (chaque onde en lance 28). Seules les ondes les plus récentes en ont
+  // (en jeu calme il n'y en a qu'une, rien ne change) ; téléphone modeste : 1 onde, 1 faisceau sur 2.
+  let budget = LOFX ? 1 : 2; const step = LOFX ? 2 : 1;
+  for (let wi = list.length - 1; wi >= 0 && budget > 0; wi--) {
+    const w = list[wi];
     if (w.deco || !w.rays) continue;
     const age = T - w.t0; if (age < 0 || age > 0.5) continue;
+    budget--;
     const ra = 1 - age / 0.5, r = age * CFG.SONAR_SPEED * (w.k || 1); if (r < 16) continue;
     const cx = w.x, cy = yFn(w.wy), col = w.rgb || waveRGB;
     const gr = ctx.createRadialGradient(cx, cy, 8, cx, cy, r);
     gr.addColorStop(0, `rgba(${col},${0.5 * ra})`); gr.addColorStop(0.6, `rgba(${col},${0.22 * ra})`); gr.addColorStop(1, `rgba(${col},0)`);
     ctx.beginPath();
-    for (let i = 0; i < w.rays.length; i++) {
-      const an = w.rays[i], hw = 0.004 + (i % 4) * 0.003;           // demi-largeur angulaire (faisceaux variés)
+    for (let i = 0; i < w.rays.length; i += step) {
+      const an = w.rays[i], hw = (0.004 + (i % 4) * 0.003) * (step === 2 ? 1.4 : 1);   // demi-largeur angulaire (faisceaux variés) ; moins de faisceaux = un peu plus larges
       ctx.moveTo(cx + Math.cos(an) * 10, cy + Math.sin(an) * 10);
       ctx.lineTo(cx + Math.cos(an - hw) * r, cy + Math.sin(an - hw) * r);
       ctx.lineTo(cx + Math.cos(an + hw) * r, cy + Math.sin(an + hw) * r);
@@ -3788,10 +3813,12 @@ function drawDust(dt, speed, waves, T, yFn) {
     }
     const a = 0.05 + 0.12 * p.z + 0.8 * boost, r = (0.8 + 1.4 * p.z) * 0.5;
     const col = boost > 0.05 ? boostRGB : dustRGB;
+    if (LOFX) { DotBatch.add(col, a, p.x, p.y, r); continue; }
     if (col !== lastCol) { ctx.fillStyle = `rgb(${col})`; lastCol = col; }   // couleur changée seulement si besoin
     ctx.globalAlpha = Math.min(1, a); ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
   }
   ctx.globalAlpha = 1;
+  if (LOFX) DotBatch.flush(ctx);
   ctx.globalCompositeOperation = 'source-over';
 }
 
@@ -3971,17 +3998,22 @@ function drawGhostAndRecord() {
 function drawParticles() {
   const g = G;
   ctx.globalCompositeOperation = 'lighter';
+  let lastRgb = null;
   for (const p of g.parts) {
     const y = sy(p.wy), a = clamp(p.life / p.max, 0, 1);
     if (p.shard) {
+      ctx.globalAlpha = 1; lastRgb = null;
       const k = p.s * 1.8;
       ctx.save(); ctx.translate(p.x, y); ctx.rotate(p.rot);
       ctx.beginPath(); ctx.moveTo(0, -k * 1.4); ctx.lineTo(k, k * 0.8); ctx.lineTo(-k * 0.8, k * 0.6); ctx.closePath();
       ctx.fillStyle = `rgba(${p.rgb},${a * 0.35})`; ctx.fill(); ctx.strokeStyle = `rgba(255,255,255,${a * 0.9})`; ctx.lineWidth = 0.8; ctx.stroke();
       ctx.restore(); continue;
     }
+    if (LOFX) { DotBatch.add(p.rgb, a, p.x, y, p.s * 0.55); continue; }   // téléphone modeste : points groupés
     ctx.fillStyle = `rgba(${p.rgb},${a})`; ctx.beginPath(); ctx.arc(p.x, y, p.s * 0.55, 0, TAU); ctx.fill();
   }
+  ctx.globalAlpha = 1;
+  if (LOFX) DotBatch.flush(ctx);
   ctx.globalCompositeOperation = 'source-over';
   ctx.textAlign = 'center';
   for (const t of g.texts) {
@@ -4213,9 +4245,12 @@ function drawStars(scroll) {
     const yy = (st.y * H + scroll * 0.03 * (0.5 + st.s)) % H + GYRO.y * 6 * (0.4 + st.s) * CFG.GYRO_PARALLAX;
     const a = Math.min(1, (0.12 + 0.4 * st.s) * (0.6 + 0.4 * Math.sin(NOW * 2 + st.ph)) * (1 + bk * 1.2) * sk), z = 0.7 + st.s;
     const r = z * 0.5;   // points minuscules : un carré se dessine bien plus vite qu'un cercle, identique à l'œil
-    ctx.globalAlpha = a; ctx.fillRect(st.x + GYRO.x * 10 * (0.4 + st.s) * CFG.GYRO_PARALLAX - r, yy - r, r * 2, r * 2);
+    const sx = st.x + GYRO.x * 10 * (0.4 + st.s) * CFG.GYRO_PARALLAX;
+    if (LOFX) { DotBatch.add('220,225,255', a, sx, yy, r); continue; }
+    ctx.globalAlpha = a; ctx.fillRect(sx - r, yy - r, r * 2, r * 2);
   }
   ctx.globalAlpha = 1;
+  if (LOFX) DotBatch.flush(ctx);
 }
 // Grain de film (HD)
 const grainC = document.createElement('canvas'); grainC.width = grainC.height = 96;
@@ -4605,6 +4640,20 @@ function showScreen(name) {
   if (name === 'quests') renderQuests();
 }
 /* ---------- HUD en DOM : score net, gains façon Call of Duty, gros combo qui claque ---------- */
+// Relance une animation CSS sans « void el.offsetWidth » (qui forçait un recalcul complet de la mise en page,
+// plusieurs fois par image dans les moments chargés).
+function replayAnim(el, cls) {
+  if (el._replay) return;   // relance déjà prévue à l'image suivante
+  if (cls && !el.classList.contains(cls)) { el.classList.add(cls); return; }
+  const list = el.getAnimations({ subtree: true }).filter(a => a.animationName);   // animations CSS seulement (pas les transitions)
+  if (!list.length) {   // animation déjà terminée : relancée à l'image suivante (aucun recalcul forcé)
+    el._replay = true;
+    if (cls) { el.classList.remove(cls); requestAnimationFrame(() => { el._replay = false; el.classList.add(cls); }); }
+    else { el.style.animation = 'none'; requestAnimationFrame(() => { el._replay = false; el.style.animation = ''; }); }
+    return;
+  }
+  for (const a of list) { a.currentTime = 0; a.play(); }
+}
 const Hud = {
   root: $('hud'), score: $('hScore'), cry: $('hCry'), cryN: $('hCryN'), cryGain: $('hCryGain'), combo: $('hCombo'), comboN: $('hComboN'),
   mult: $('hMult'), feed: $('hFeed'), toast: $('hToast'), tuto: $('hTuto'), pause: $('hPause'), daily: $('hDaily'),
@@ -4619,7 +4668,7 @@ const Hud = {
   },
   comboHit(n, mult, rgb) {
     this.comboN.textContent = n; this.mult.textContent = `×${mult.toFixed(1)}`; this.combo.style.color = `rgb(${rgb})`;
-    this.combo.classList.add('on'); this.combo.classList.remove('punch'); void this.combo.offsetWidth; this.combo.classList.add('punch');
+    this.combo.classList.add('on'); replayAnim(this.combo, 'punch');
     this.comboT = 1.3;
   },
   comboEnd() { this.comboT = Math.min(this.comboT, 0.1); },
@@ -4638,15 +4687,15 @@ const Hud = {
     if (save.crystals !== this.c) {
       if (this.c >= 0 && save.crystals > this.c) {
         this.gain = (this.gainT > 0 ? this.gain : 0) + save.crystals - this.c; this.gainT = 1.2; this.cryGain.textContent = `+${this.gain}`;
-        this.cry.classList.remove('pop'); void this.cry.offsetWidth; this.cry.classList.add('pop');
+        replayAnim(this.cry, 'pop');
       }
       this.c = save.crystals; this.cryN.textContent = fmt(save.crystals);
     }
-    this.gainT = Math.max(0, this.gainT - dt); this.cryGain.style.opacity = Math.min(1, this.gainT * 2).toFixed(2);
+    this.gainT = Math.max(0, this.gainT - dt); const go = Math.min(1, this.gainT * 2).toFixed(2); if (go !== this.go) { this.go = go; this.cryGain.style.opacity = go; }
     this.comboT -= dt; if (this.comboT <= 0 && this.combo.classList.contains('on')) this.combo.classList.remove('on');
     if (g.toast !== this.tst) {
       this.tst = g.toast;
-      if (g.toast) { this.toast.textContent = g.toast.txt; this.toast.className = g.toast.big ? 'big' : ''; this.toast.style.color = `rgb(${g.toast.rgb})`; this.toast.style.animation = 'none'; void this.toast.offsetWidth; this.toast.style.animation = ''; }
+      if (g.toast) { this.toast.textContent = g.toast.txt; this.toast.className = g.toast.big ? 'big' : ''; this.toast.style.color = `rgb(${g.toast.rgb})`; replayAnim(this.toast); }
     }
     this.toast.style.opacity = g.toast ? clamp(g.toast.life * 3, 0, 1).toFixed(2) : '0';
     const tk = state === 'play' ? g.tuto : null;
