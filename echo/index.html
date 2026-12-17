@@ -294,6 +294,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff
 .seg button{flex:1;border:0;background:none;color:rgba(255,255,255,.7);font-family:var(--font);font-size:14px;font-weight:600;padding:9px 0;border-radius:9px;cursor:pointer;transition:background .2s,color .2s}
 .seg button.on{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 
+.lite *{filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* Flou d'arrière-plan : le plus coûteux des effets CSS sur Android, quasi invisible sur un fond sombre → coupé sur téléphone */
+.noblur *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* Écrans cachés : leurs animations ne tournent plus dans le vide pendant la partie */
+.screen:not(.show),.screen:not(.show) *{animation-play-state:paused!important}
 /* ================= Logo ECHO (thème sonar) ================= */
 .m-head::before{display:none}
 .m-logo{display:flex;align-items:center;font-weight:700;font-size:66px;line-height:1;letter-spacing:.03em}
@@ -702,7 +707,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff
 #intro .i-logo .m-logo-svg{display:block;width:100%;height:auto}
 #intro .i-still .m-logo-svg *{animation-play-state:paused}
 #intro .i-still .m-logo-svg .heli{animation:heli 7s linear infinite;animation-play-state:running}
-#intro .i-ring{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:1.5px solid rgba(255,255,255,.95);box-shadow:0 0 6px rgba(255,255,255,.7),0 6px 18px rgba(0,0,0,.85);opacity:0;will-change:width,height,opacity}
+#intro .i-bar{position:absolute;left:22%;right:22%;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;opacity:0;will-change:opacity}
+#intro .i-bar i{position:absolute;inset:0;border-radius:4px;background:linear-gradient(90deg,#00f0ff,#8f6bff 55%,#ff4fd8);transform:scaleX(0);transform-origin:0 50%;will-change:transform}
+#intro .i-ring{position:absolute;width:450px;height:450px;margin:-225px 0 0 -225px;border-radius:50%;border:1.5px solid rgba(255,255,255,.95);box-shadow:0 0 6px rgba(255,255,255,.7);opacity:0;transform:scale(.02);will-change:transform,opacity}
 </style>
 </head>
 <body>
@@ -1195,15 +1202,15 @@ const CFG = {
   SLOW_TIME: 4, SLOW_FACTOR: 0.6,
   BOOST_TIME: 6, BOOST_SPEED: 2.6, BOOST_BONUS: 300, BOOST_START: 45, BOOST_SMASH: 45, BOOST_GRACE: 1.2,   // Turbo (récompense de quête) : 8 s de voyage dans le temps, la boule brise tout, +points
   MAGNET_TIME: 6, MAGNET_RANGE: 150,
-  RARE_VALUE: 10,
+  RARE_VALUE: 5,
   SHIELD_INVULN: 0.5,
 
   // --- Progression ---------------------------------------------------------
   XP_PER_POINT: 0.5, XP_PER_GRAZE: 4, XP_PER_CRYSTAL: 3, XP_PER_PALETTE: 15,
   XP_BASE: 80, XP_STEP: 40,          // XP pour passer un niveau = BASE + STEP*(niveau-1)
-  STREAK_BONUS: 3, STREAK_MAX: 7,   // série : 10◆ × jours (plafond 7)
+  STREAK_BONUS: 2, STREAK_MAX: 7,   // série : 10◆ × jours (plafond 7)
   FRAG_PER_UNLOCK: 10,
-  ACH_REWARD: 5,
+  ACH_REWARD: 3,
 
   // --- Éclairage 2026 -------------------------------------------------------
   ORB_LIGHT_R: 170,       // rayon de la lumière de l'orbe
@@ -1237,7 +1244,7 @@ const CFG = {
   WHEEL_MAX_VEL: 38, WHEEL_MIN_VEL: 3, WHEEL_DRAG: 0.55, WHEEL_FRICTION: 1.6,   // roue : vitesse max (rad/s), geste minimum, frottements
   WHEEL_COOLDOWN_H: 12,   // un tour gratuit toutes les X heures
   WHEEL_SPIN_MS: 4600,    // durée de la rotation
-  WHEEL_SKIN_FALLBACK: 100, // si tous les skins sont déjà à toi
+  WHEEL_SKIN_FALLBACK: 50, // si tous les skins sont déjà à toi
 
   // --- Simulations de couleur ----------------------------------------------
   FLUID_RES_HD: 48, FLUID_RES_ECO: 32,  // colonnes de la grille de fluide
@@ -1246,7 +1253,7 @@ const CFG = {
   FLUID_ALPHA: 0.42,                    // opacité de la fumée colorée
   SPLAT_LIFE: 1.8,                      // durée des éclaboussures (s)
   ART_DRAW_MS: 1600,                    // durée de l'animation du tableau
-  PIGMENT_START: 4, PIGMENT_CHANCE: 0.25, MIX_POINTS: 50, MIX_CRYSTALS: 5,
+  PIGMENT_START: 4, PIGMENT_CHANCE: 0.25, MIX_POINTS: 50, MIX_CRYSTALS: 3,
   LIQUID_FULL_COMBO: 8, LIQUID_MAX_H: 0.16, OVERFLOW_POINTS: 100,
   SAND_GRAINS_HD: 1200, SAND_GRAINS_ECO: 600, SAND_CELL: 1.6,
 
@@ -1365,27 +1372,27 @@ const RANDOM_POOL = {
 function mkMission(type, goal, extra, reward) { return { type, goal, extra, reward, done: false, text: MISSIONS[type].text(goal, extra) }; }
 function randomMission(exclude) {
   const t = pick(Object.keys(RANDOM_POOL).filter(k => !exclude.includes(k))); const [g, e] = RANDOM_POOL[t]();
-  return mkMission(t, g, e, 10 + Math.round(Math.random() * 15));
+  return mkMission(t, g, e, 5 + Math.round(Math.random() * 8));
 }
 // Chapitres : 3 missions fixes chacun (chaque mission se réussit en une seule partie)
 const CHAPTERS = [
-  { name: 'Premiers échos',      m: [['graze', 3], ['crystals', 4], ['score', 200]],        reward: { crystals: 10 } },
-  { name: 'Apprivoiser le noir', m: [['survive', 20, 5], ['pickup', 2], ['combo', 3]],      reward: { crystals: 20 } },
-  { name: 'Aurore',              m: [['palette', 1], ['crystals', 8], ['graze', 8]],        reward: { crystals: 15, skin: ['wave', 'aube'] } },
-  { name: 'Sans filet',          m: [['silent', 8], ['score', 600], ['shield', 1]],         reward: { crystals: 25 } },
-  { name: 'Ultraviolet',         m: [['palette', 2], ['combo', 6], ['pickup', 4]],          reward: { crystals: 20, skin: ['orb', 'eclipse'] } },
-  { name: 'Collectionneur',      m: [['crystals', 12], ['rare', 1], ['score', 900]],         reward: { crystals: 30 } },
-  { name: 'Glacier',             m: [['palette', 3], ['survive', 40, 6], ['graze', 15]],    reward: { crystals: 25, skin: ['wave', 'abyss'] } },
-  { name: 'Funambule',           m: [['combo', 9], ['silent', 12], ['pickup', 8]],          reward: { crystals: 45 } },
-  { name: 'Plasma',              m: [['palette', 4], ['score', 1500], ['rare', 2]],         reward: { crystals: 60 } },
-  { name: "Maître de l'écho",    m: [['combo', 12], ['graze', 22], ['survive', 60, 8]],      reward: { crystals: 90, skin: ['wave', 'final'] } },
+  { name: 'Premiers échos',      m: [['graze', 3], ['crystals', 4], ['score', 200]],        reward: { crystals: 5 } },
+  { name: 'Apprivoiser le noir', m: [['survive', 20, 5], ['pickup', 2], ['combo', 3]],      reward: { crystals: 10 } },
+  { name: 'Aurore',              m: [['palette', 1], ['crystals', 8], ['graze', 8]],        reward: { crystals: 8, skin: ['wave', 'aube'] } },
+  { name: 'Sans filet',          m: [['silent', 8], ['score', 600], ['shield', 1]],         reward: { crystals: 13 } },
+  { name: 'Ultraviolet',         m: [['palette', 2], ['combo', 6], ['pickup', 4]],          reward: { crystals: 10, skin: ['orb', 'eclipse'] } },
+  { name: 'Collectionneur',      m: [['crystals', 12], ['rare', 1], ['score', 900]],         reward: { crystals: 15 } },
+  { name: 'Glacier',             m: [['palette', 3], ['survive', 40, 6], ['graze', 15]],    reward: { crystals: 13, skin: ['wave', 'abyss'] } },
+  { name: 'Funambule',           m: [['combo', 9], ['silent', 12], ['pickup', 8]],          reward: { crystals: 23 } },
+  { name: 'Plasma',              m: [['palette', 4], ['score', 1500], ['rare', 2]],         reward: { crystals: 30 } },
+  { name: "Maître de l'écho",    m: [['combo', 12], ['graze', 22], ['survive', 60, 8]],      reward: { crystals: 45, skin: ['wave', 'final'] } },
 ];
 const inChapters = () => save.chapter < CHAPTERS.length;
 const missionsTitle = () => inChapters() ? `Chapitre ${save.chapter + 1}/${CHAPTERS.length} · ${CHAPTERS[save.chapter].name}` : 'Missions';
 function ensureMissions() {
   if (inChapters()) {
     if (save.missionsChapter !== save.chapter || !save.missions.length) {
-      save.missions = CHAPTERS[save.chapter].m.map(([t, g, e]) => mkMission(t, g, e, 5));
+      save.missions = CHAPTERS[save.chapter].m.map(([t, g, e]) => mkMission(t, g, e, 3));
       save.missionsChapter = save.chapter;
     }
     return;
@@ -1756,7 +1763,7 @@ const curSkin = () => ORB_SKINS.find(o => o.id === save.orb) || ORB_SKINS.find(o
 function skinDef(kind, id) { return (kind === 'orb' ? ORB_SKINS : WAVE_SKINS).find(s => s.id === id); }
 function unlockSkin(kind, id) {
   const list = kind === 'orb' ? save.orbs : save.waves;
-  if (!list.includes(id)) list.push(id);
+  if (!list.includes(id)) { list.push(id); track('skin_unlock', { kind, id: String(id) }); }
   return `${kind === 'orb' ? 'orbe' : 'onde'} « ${(skinDef(kind, id) || {}).name || id} »`;
 }
 function rewardText(r) {
@@ -1773,7 +1780,7 @@ function addXP(xp, events) {
   save.xp += xp;
   while (save.xp >= xpNeed(save.level)) {
     save.xp -= xpNeed(save.level); save.level++;
-    const r = { crystals: 5 + 2 * save.level }; if (LEVEL_UNLOCKS[save.level]) r.skin = LEVEL_UNLOCKS[save.level];
+    const r = { crystals: 3 + save.level }; if (LEVEL_UNLOCKS[save.level]) r.skin = LEVEL_UNLOCKS[save.level];
     events.push(`${ico('star')} Niveau ${save.level} : ${grant(r)}`);
   }
 }
@@ -1798,7 +1805,7 @@ const weekDaysLeft = () => 7 - ((dayNum() + 3) % 7);
 function ensureWeek() {
   const id = weekNum(); if (save.week && save.week.id === id) return;
   const types = Object.keys(WEEKLY).sort(() => Math.random() - 0.5).slice(0, 3);
-  save.week = { id, quests: types.map(t => { const gi = Math.floor(Math.random() * WEEKLY[t].goals.length); return { type: t, goal: WEEKLY[t].goals[gi], prog: 0, reward: 100 + gi * 40, done: false }; }) };
+  save.week = { id, quests: types.map(t => { const gi = Math.floor(Math.random() * WEEKLY[t].goals.length); return { type: t, goal: WEEKLY[t].goals[gi], prog: 0, reward: 50 + gi * 20, done: false }; }) };
 }
 function progressWeek(r, run, events) {
   ensureWeek();
@@ -1850,7 +1857,7 @@ function updateStreak(events) {
 }
 
 /* ------------------------- Fragments & succès ------------------------- */
-const FRAG_REWARDS = { 10: { skin: ['orb', 'fragment'] }, 20: { skin: ['wave', 'spectral'] }, 30: { crystals: 300 } };
+const FRAG_REWARDS = { 10: { skin: ['orb', 'fragment'] }, 20: { skin: ['wave', 'spectral'] }, 30: { crystals: 150 } };
 const ACHIEVEMENTS = [
   { id: 'first',   name: 'Premier frisson',         desc: 'Frôler un obstacle',              test: r => r.grazes >= 1 },
   { id: 'combo10', name: 'Virtuose',                desc: 'Combo de 10 frôlements',          test: r => r.maxCombo >= 10 },
@@ -2059,7 +2066,11 @@ const AudioSys = {
      Si le décodage échoue, l'ancienne musique générée prend le relais. */
   SONG: { bpm: 120, off: 0.05, kick: 12.0, gain: 0.55 },
   songBuf: null, songState: 'idle',
+  // App Android : le morceau est lu en flux (balise audio branchée sur le filtre) au lieu d'être décodé en entier en mémoire
+  // (3 min 12 décodées = ~68 Mo et plusieurs secondes de calcul au lancement, ce qui faisait saccader les petits téléphones).
+  stream: (() => { try { return /[?&]stream/.test(location.search) || !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch (e) { return false; } })(),
   loadSong() {
+    if (this.stream) { this.songState = 'stream'; if (this._hadMusic) this.startEl(); return; }
     if (this.songState !== 'idle') return; this.songState = 'loading';
     const note = (k, e) => { this.songErr = (this.songErr ? this.songErr + ' | ' : '') + k + ': ' + String(e && e.message || e || '?').slice(0, 50); };
     const bad = () => { if (this.songState !== 'loading') return; this.songState = 'failed'; this.songTry = (this.songTry || 0) + 1;
@@ -2105,14 +2116,22 @@ const AudioSys = {
      Pas de filtre ni de réglage de volume (iPhone), mais la musique joue, en boucle. Démarre sur un toucher. */
   startEl() {
     if (this._el || !window.ECHO_SONG_EL) return;
+    if (this.stream && !this.ctx) return;
     try {
       const a = this._el = new Audio(window.ECHO_SONG_EL); a.loop = true; a.preload = 'auto'; a.muted = !!save.mute; a.setAttribute('playsinline', '');
+      if (this.stream) { try { this.ctx.createMediaElementSource(a).connect(this.songLP); this._elCtx = this.ctx; a.muted = false; } catch (e) { this._elCtx = null; } }   // passe par le filtre et le volume du jeu
       const go = () => { this.songMode = 'element'; this._ek = -1; this._lp = 0; try { this.genGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.5); } catch (e) {} };
       const p = a.play(); if (p && p.then) p.then(go, e => { this._el = null; this.songErr = (this.songErr || '') + ' | el: ' + String(e && e.name || e).slice(0, 30); }); else go();
     } catch (e) { this._el = null; }
   },
   elTick(c) {
-    const a = this._el; if (!a || a.paused) return;
+    const a = this._el; if (!a) return;
+    if (this.stream && this._elCtx && this._elCtx !== c) { try { a.pause(); } catch (e) {} this._el = null; this.startEl(); return; }   // moteur audio recréé : nouvelle balise
+    if (a.paused) return;
+    if (this._elCtx) {   // même filtre qu'avec le morceau décodé : étouffé à la mort, un peu au ralenti
+      const duck = c.currentTime < (this._duckUntil || 0), f = duck ? 450 : (this.muffle < 1 ? 1300 : 20000);
+      if (f !== this._songF) { this._songF = f; this.songLP.frequency.setTargetAtTime(f, c.currentTime, duck ? 0.07 : 0.25); }
+    }
     const pos = a.currentTime, spb = 60 / this.SONG.bpm;
     if (pos < this._lp - 1) this._ek = -1;       // le morceau a rebouclé
     this._lp = pos;
@@ -2154,7 +2173,7 @@ const AudioSys = {
   CHORDS: [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 67]],
   startMusic() {
     this._hadMusic = true;
-    if (this.songState === 'failed') this.startEl();
+    if (this.songState === 'failed' || this.stream) this.startEl();
     if (!this.ctx || this.timer) return;
     this.nextNote = this.ctx.currentTime + 0.1; this.step = 0;
     this.timer = setInterval(() => { if (!this._asleep && this.ctx && this.ctx.state === 'running') this.schedule(); }, 25);
@@ -2197,6 +2216,7 @@ const TIERS = [
   { name: 'HD',    dpr: 2,   bloom: 0.5, light: 0.9, fluid: 'eco', nebula: true,  flares: false, video: true  },
   { name: 'ECO',   dpr: 2,   bloom: 0,   light: 0.6, fluid: 'eco', nebula: false, flares: false, video: true  },
   { name: 'MIN',   dpr: 1.5, bloom: 0,   light: 0,   fluid: null,  nebula: false, flares: false, video: false },
+  { name: 'LITE',  dpr: 1,   bloom: 0,   light: 0,   fluid: null,  nebula: false, flares: false, video: false },   // téléphone en difficulté : résolution 1x, interface sans flous
 ];
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches;
 // Téléphone faible : peu de mémoire (Android l'indique) ou peu de cœurs → qualité réduite d'office, pas de vidéo en mémoire
@@ -2209,7 +2229,7 @@ const Q = {
   get fx() { return (WEAK ? TIERS_WEAK : TIERS)[this.tier]; },
   low() { return WEAK || this.tier >= 2; },
   hi() { return this.tier === 0; },
-  label() { return this.mode === 'auto' ? `AUTO·${this.fx.name}` : this.mode === 'high' ? 'ULTRA' : 'ECO'; },
+  label() { return this.mode === 'auto' ? `AUTO·${this.fx.name}${Bench.ms != null ? ' · ' + Math.round(Bench.ms) + ' ms' : ''}` : this.mode === 'high' ? 'ULTRA' : 'ECO'; },
   cycle() { this.mode = { auto: 'high', high: 'low', low: 'auto' }[this.mode]; save.quality = this.mode; if (this.mode === 'auto') delete save.autoTier; this.init(); this.cool = 2; persist(); resize(); },
   set(t) { if (t === this.tier) return; this.tier = t; this.cool = 2; if (this.mode === 'auto') { save.autoTier = t; persist(); } resize(); },
   track(dt) {
@@ -2219,12 +2239,60 @@ const Q = {
     const fps = this.n / this.acc; this.acc = 0; this.n = 0;
     if (this.cool > 0) { this.cool--; return; }
     if (this.mode !== 'auto') return;
-    if (fps < CFG.TARGET_FPS && this.tier < TIERS.length - 1) { const t = Math.min(TIERS.length - 1, this.tier + (fps < 38 ? 2 : 1)); this.ceiling = t; this.good = 0; this.set(t); }   // gros ralentissement : on descend de 2 crans d'un coup
-    else if (fps > 58 && this.tier > this.ceiling) { if (++this.good >= 15) { this.good = 0; this.set(this.tier - 1); } }
+    const cap = PACE.hz / PACE.div;   // cadence visée sur cet écran
+    if (fps < cap * 0.85 && PACE.hz === 90 && PACE.div === 1) { PACE.div = 2; this.cool = 2; this.good = 0; }   // écran 90 Hz qui ne tient pas 90 : 45 images/s régulières, effets conservés
+    else if (fps < cap * 0.85 && this.tier < TIERS.length - 1) { const t = Math.min(TIERS.length - 1, this.tier + (fps < cap * 0.63 ? 2 : 1)); this.ceiling = t; this.good = 0; this.set(t); }   // gros ralentissement : on descend de 2 crans d'un coup
+    else if (fps > cap * 0.96 && this.tier > this.ceiling) { if (++this.good >= 15) { this.good = 0; this.set(this.tier - 1); } }
     else this.good = 0;
   },
 };
 Q.init();
+/* ---------- Test de puissance au chargement ----------
+   Pendant le logo de chargement, on dessine en cachette une scène type (fond, étoiles, halos, flou, vignette)
+   et on mesure combien de temps le téléphone met vraiment à la finir → on choisit directement la qualité.
+   Le régulateur AUTO garde la main ensuite (il baisse encore si une partie rame). */
+const BENCH_MS = [16, 22, 32, 63];   // en dessous : ULTRA / HD / ECO / MIN ; au-dessus : LITE
+const Bench = {
+  run(done) {
+    try {
+      const d = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(Math.min(innerWidth, innerHeight * 9 / 16) * d), h = Math.round(innerHeight * d);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { alpha: false });
+      const sm = document.createElement('canvas'); sm.width = Math.max(1, w >> 2); sm.height = Math.max(1, h >> 2); const sx = sm.getContext('2d');
+      const px = document.createElement('canvas'); px.width = px.height = 1; const pxx = px.getContext('2d', { willReadFrequently: true });
+      const times = []; let i = 0;
+      const frame = () => {
+        const t0 = performance.now();
+        x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+        const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#140a2e'); g.addColorStop(1, '#03040b'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+        x.fillStyle = 'rgb(220,225,255)';
+        for (let k = 0; k < 160; k++) { x.globalAlpha = (k % 7 + 1) / 8; x.fillRect((k * 97 + i * 13) % w, (k * 53 + i * 29) % h, 3, 3); }
+        x.globalAlpha = 1; x.globalCompositeOperation = 'lighter';
+        for (let k = 0; k < 14; k++) {
+          const cx = (k * 131 + i * 17) % w, cy = (k * 71 + i * 41) % h, r = w * 0.12, rg = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+          rg.addColorStop(0, 'rgba(0,240,255,0.5)'); rg.addColorStop(1, 'rgba(0,240,255,0)'); x.fillStyle = rg; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+        }
+        sx.globalCompositeOperation = 'copy'; sx.drawImage(c, 0, 0, sm.width, sm.height);
+        if (FILTER_OK) x.filter = 'blur(4px)'; x.drawImage(sm, 0, 0, w, h); if (FILTER_OK) x.filter = 'none';
+        x.globalCompositeOperation = 'source-over';
+        const vg = x.createRadialGradient(w / 2, h * 0.55, h * 0.2, w / 2, h * 0.55, h * 0.85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.6)'); x.fillStyle = vg; x.fillRect(0, 0, w, h);
+        pxx.drawImage(c, 0, 0, 1, 1); pxx.getImageData(0, 0, 1, 1);   // oblige le téléphone à finir le dessin avant d'arrêter le chrono
+        times.push(performance.now() - t0);
+        i++;
+        const meas = times.slice(1);   // la 1re mesure (préchauffage) est ignorée
+        if (i >= 2 && (meas[meas.length - 1] > 120 || meas.length >= 3)) { meas.sort((a, b) => a - b); done(meas[meas.length >> 1]); }   // téléphone lent : verdict immédiat
+        else setTimeout(frame, 0);
+      };
+      setTimeout(frame, 0);
+    } catch (e) { done(null); }
+  },
+  apply(ms) {
+    if (ms == null || Q.mode !== 'auto') return;
+    let t = BENCH_MS.findIndex(v => ms < v); if (t < 0) t = TIERS.length - 1;
+    Bench.ms = ms; Q.ceiling = t; Q.cool = 2; Q.good = 0;
+    if (t !== Q.tier) Q.set(t); else { save.autoTier = t; persist(); }
+  },
+};
 let NOW = 0, FRAME = 0;
 // Copie demi-résolution du canvas, faite au plus une fois par image (bien moins cher que recopier le canvas sur lui-même)
 function makeSnap() {
@@ -2267,6 +2335,8 @@ function resize() {
     ch = cw * H / W; if (ch > vh) { ch = vh; cw = ch * W / H; }
   }
   DPR = Math.min(window.devicePixelRatio || 1, Q.fx.dpr);
+  document.documentElement.classList.toggle('lite', Q.fx.name === 'LITE');
+  document.documentElement.classList.toggle('noblur', IS_MOBILE || Q.tier > 0);
   cvs.style.width = cw + 'px'; cvs.style.height = ch + 'px';
   cvs.width = Math.round(cw * DPR); cvs.height = Math.round(ch * DPR);
   S = cvs.width / W; PY = H * (SIDE ? CFG.SIDE_PLAYER_Y : CFG.PLAYER_Y);
@@ -2339,7 +2409,7 @@ const Color = {
     bgGrad.addColorStop(0, `rgb(${rgbStr(b[0])})`); bgGrad.addColorStop(0.5, `rgb(${rgbStr(b[1])})`); bgGrad.addColorStop(1, `rgb(${rgbStr(b[2])})`);
     // L'interface DOM (logo, boutons, anneaux) suit la palette — throttlé, hors partie
     const now = performance.now();
-    if (now - this.cssT > (state === 'play' ? 250 : 120)) { this.cssT = now; document.documentElement.style.setProperty('--w', rgbStr(this.cur.wave)); }
+    if (now - this.cssT > (state === 'play' ? 250 : 120)) { this.cssT = now; const wv = rgbStr(this.cur.wave); if (wv !== this.cssW) { this.cssW = wv; document.documentElement.style.setProperty('--w', wv); } }
   },
 };
 function applySkins() {
@@ -2396,10 +2466,13 @@ function newRun(mode) {
   };
 }
 
+// Statistiques anonymes (Firebase Analytics) : actives uniquement dans l'application Android, jamais sur le site web
+function track(n, p) { try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.nativePromise) Capacitor.nativePromise('FirebaseAnalytics', 'logEvent', { name: n, params: p || {} }).catch(() => {}); } catch (e) {} }
 function startRun(mode) {
   AudioSys.init(); AudioSys.startMusic();
   if (SIDE !== (mode === 'side')) { SIDE = mode === 'side'; resize(); }
   G = newRun(mode || 'normal');
+  track('run_start', { mode: G.mode });
   if (G.tuto) G.nextY += CFG.TUTO_EXTRA;
   G.mixRng = mulberry32(G.seed ^ 0x5bd1e995); G.target = newTarget(G);
   if (DECORS[G.decor].ground) AudioSys.rumble();
@@ -2956,7 +3029,8 @@ function updateGyro(dt) { const k = 1 - Math.exp(-dt * 6); GYRO.x += (GYRO.tx - 
 let cssFX = { b: -1, x: -1, y: -1 };
 function updateCssFX() {                       // logo de l'accueil : pulse + relief (uniquement hors partie)
   if (state === 'play') return;
-  const b = BEAT.v.toFixed(2), x = GYRO.x.toFixed(2), y = GYRO.y.toFixed(2), st = document.documentElement.style;
+  const lo = Q.tier >= 2;   // qualité basse : pas de pulsation CSS (chaque changement fait recalculer et redessiner l'interface)
+  const b = lo ? '0' : BEAT.v.toFixed(1), x = lo ? '0' : GYRO.x.toFixed(1), y = lo ? '0' : GYRO.y.toFixed(1), st = document.documentElement.style;
   if (b !== cssFX.b) { st.setProperty('--beat', b); cssFX.b = b; }
   if (x !== cssFX.x) { st.setProperty('--gx', x); cssFX.x = x; }
   if (y !== cssFX.y) { st.setProperty('--gy', y); cssFX.y = y; }
@@ -3645,6 +3719,7 @@ function drawDust(dt, speed, waves, T, yFn) {
   const dustRGB = G && DECORS[G.decor] && DECORS[G.decor].dust || '200,210,255';
   const orbLit = G && !G.dead && (state === 'play' || state === 'paused') ? orbRGB(G.T) : null;
   ctx.globalCompositeOperation = 'lighter';
+  let lastCol = null;
   for (const p of dust) {
     p.y += (speed * p.z * 0.35 + 6) * dt;
     if (p.y > H + 4) { p.y = -4; p.x = Math.random() * W; }
@@ -3655,10 +3730,12 @@ function drawDust(dt, speed, waves, T, yFn) {
       const bb = (1 - d / 26) * (1 - r / CFG.SONAR_MAX_R);
       if (d < 26 && bb > boost) { boost = bb; boostRGB = w.rgb || waveRGB; }
     }
-    const a = 0.05 + 0.12 * p.z + 0.8 * boost, s = 0.8 + 1.4 * p.z;
-    ctx.fillStyle = boost > 0.05 ? `rgba(${boostRGB},${a})` : `rgba(${dustRGB},${a})`;
-    ctx.beginPath(); ctx.arc(p.x, p.y, s * 0.5, 0, TAU); ctx.fill();
+    const a = 0.05 + 0.12 * p.z + 0.8 * boost, r = (0.8 + 1.4 * p.z) * 0.5;
+    const col = boost > 0.05 ? boostRGB : dustRGB;
+    if (col !== lastCol) { ctx.fillStyle = `rgb(${col})`; lastCol = col; }   // couleur changée seulement si besoin
+    ctx.globalAlpha = Math.min(1, a); ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
   }
+  ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
 }
 
@@ -3704,7 +3781,7 @@ function drawArtTinted(x, y, T, sk) {
   if (k < 0.02) { ctx.save(); ctx.translate(x, y); SkinArt.draw(ctx, sk, PR + 1.5, T); ctx.restore(); return; }
   const m = ctx.getTransform(), sc = Math.min(Q.low() ? 2 : 3, Math.max(1, Math.hypot(m.a, m.b))), half = artHalf(sk), px = Math.ceil(half * 2 * sc);
   // Recoloration pixel par pixel (petite image, peu coûteux) ; on ne réutilise le résultat que dans la même image
-  const ck = tintB._ck, every = 1;   // recalcul à chaque image : sinon les skins animés (ballon qui tourne) sont saccadés
+  const ck = tintB._ck, every = Q.low() ? 3 : 1;   // téléphone modeste : recoloration 1 image sur 3   // recalcul à chaque image : sinon les skins animés (ballon qui tourne) sont saccadés
   if (ck && tintB.width === px && ck.id === sk.id && Math.abs(ck.k - k) < 0.04 && Math.abs(ck.r - cur[0]) + Math.abs(ck.g - cur[1]) + Math.abs(ck.b - cur[2]) < 12 && FRAME - ck.f < every) {
     ctx.drawImage(tintB, x - half, y - half, half * 2, half * 2); return;
   }
@@ -4075,11 +4152,14 @@ function drawNebula(scroll) {
 }
 function drawStars(scroll) {
   const bk = beatK(), sk = G && DECORS[G.decor] && DECORS[G.decor].ground ? 0.35 + atmoK() * 0.9 : 1;   // peu d'étoiles dans l'atmosphère
+  ctx.fillStyle = 'rgb(220,225,255)';
   for (const st of stars) {
     const yy = (st.y * H + scroll * 0.03 * (0.5 + st.s)) % H + GYRO.y * 6 * (0.4 + st.s) * CFG.GYRO_PARALLAX;
     const a = Math.min(1, (0.12 + 0.4 * st.s) * (0.6 + 0.4 * Math.sin(NOW * 2 + st.ph)) * (1 + bk * 1.2) * sk), z = 0.7 + st.s;
-    ctx.fillStyle = `rgba(220,225,255,${a})`; ctx.beginPath(); ctx.arc(st.x + GYRO.x * 10 * (0.4 + st.s) * CFG.GYRO_PARALLAX, yy, z * 0.5, 0, TAU); ctx.fill();
+    const r = z * 0.5;   // points minuscules : un carré se dessine bien plus vite qu'un cercle, identique à l'œil
+    ctx.globalAlpha = a; ctx.fillRect(st.x + GYRO.x * 10 * (0.4 + st.s) * CFG.GYRO_PARALLAX - r, yy - r, r * 2, r * 2);
   }
+  ctx.globalAlpha = 1;
 }
 // Grain de film (HD)
 const grainC = document.createElement('canvas'); grainC.width = grainC.height = 96;
@@ -4199,7 +4279,18 @@ function render(dtReal, dtGame) {
 /* =====================================================================
    BOUCLE PRINCIPALE
    ===================================================================== */
+// Cadence régulière : on mesure la fréquence de l'écran (60/90/120/144 Hz) puis on dessine 1 image sur « div ».
+// 120 Hz → 60 images/s pile ; 90 Hz → 90, ou 45 si le téléphone ne suit pas (jamais de cadence irrégulière, qui donne des saccades).
+const PACE = { hz: 60, div: 1, n: 0, last: 0, samples: [] };
 function loop(now) {
+  if (PACE.samples) {
+    if (PACE.last) PACE.samples.push(now - PACE.last); PACE.last = now;
+    if (PACE.samples.length >= 40) {
+      const a = PACE.samples.sort((x, y) => x - y), hz = 1000 / a[Math.floor(a.length * 0.3)];
+      PACE.hz = hz > 132 ? 144 : hz > 105 ? 120 : hz > 75 ? 90 : 60; PACE.div = PACE.hz >= 120 ? 2 : 1; PACE.samples = null;
+    }
+  }
+  if (++PACE.n % PACE.div) { requestAnimationFrame(loop); return; }
   try { loopBody(now); } catch (e) { console.error(e); if (!loop._err) { loop._err = 1; } }   // une erreur ne fige jamais le jeu
   requestAnimationFrame(loop);
 }
@@ -4239,6 +4330,7 @@ function endRun() {
   const score = Math.floor(g.score), daily = g.mode === 'daily', key = { blitz: 'bestBlitz', zen: 'bestZen', side: 'bestSide' }[g.mode];
   const prevBest = daily ? save.daily.best : key ? (save[key] || 0) : save.best;
   const isRecord = score > prevBest;
+  track('run_end', { mode: g.mode, score, record: isRecord ? 1 : 0, distance: Math.round(g.dist) });
   if (daily) {
     save.daily.tries++;
     if (score >= dailyTarget() && !save.daily.claimed) { save.daily.claimed = true; save.crystals += dailyReward(); g.events.push(`${ico('target')} Objectif du jour atteint : +${dailyReward()} ◆`); }
@@ -4302,6 +4394,7 @@ function countUp(el, to) {
 const Rec = {
   ok: false, list: [], blob: null, active: false, lastStart: -1e9,
   init() {
+    if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return;   // app Android : pas d'enregistrement vidéo (trop lourd)
     if (!CFG.VIDEO_ENABLED || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return;
     const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
     this.mime = types.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } });
@@ -4483,12 +4576,13 @@ const Hud = {
     if (show !== this.on) { this.on = show; this.root.classList.toggle('on', show); }
     if (!show) return;
     const g = G;
-    if (g.score !== this.s) {
-      this.s = g.score; const t = fmt(g.score); this.score.textContent = t;
+    const sc = Math.floor(g.score);   // le texte n'est réécrit que quand le nombre affiché change (pas à chaque image)
+    if (sc !== this.s) {
+      this.s = sc; const t = fmt(g.score); this.score.textContent = t;
       const fs = t.length <= 3 ? 54 : t.length <= 5 ? 40 : 34;                      // plus de chiffres = police plus petite (ne touche jamais les cristaux)
       if (fs !== this.fs) { this.fs = fs; this.score.style.fontSize = `calc(var(--u) * ${fs}px)`; }
     }
-    this.score.style.transform = `translateX(-50%) scale(${(1 + g.pop * 0.28).toFixed(3)})`;
+    const tf = `translateX(-50%) scale(${(1 + g.pop * 0.28).toFixed(2)})`; if (tf !== this.tf) { this.tf = tf; this.score.style.transform = tf; }
     if (save.crystals !== this.c) {
       if (this.c >= 0 && save.crystals > this.c) {
         this.gain = (this.gainT > 0 ? this.gain : 0) + save.crystals - this.c; this.gainT = 1.2; this.cryGain.textContent = `+${this.gain}`;
@@ -4528,14 +4622,14 @@ const Hud = {
 /* ---------- Roue cadeau : un tour gratuit toutes les 12 h ----------
    Le gain est tiré (pondéré) et enregistré AVANT l'animation : fermer l'app ne redonne pas de tour. */
 const WHEEL_SEGS = [
-  { kind: 'c', v: 5,  w: 16, col: '0,240,255' },
-  { kind: 'c', v: 15,  w: 13, col: '150,110,255' },
+  { kind: 'c', v: 3,  w: 16, col: '0,240,255' },
+  { kind: 'c', v: 8,  w: 13, col: '150,110,255' },
   { kind: 's',         w: 6,  col: '255,255,255' },
-  { kind: 'c', v: 25,  w: 14, col: '255,95,210' },
-  { kind: 'c', v: 5,  w: 16, col: '70,255,180' },
-  { kind: 'c', v: 30, w: 10, col: '255,181,71' },
-  { kind: 'c', v: 15,  w: 13, col: '110,170,255' },
-  { kind: 'c', v: 45, w: 6,  col: '255,120,150' },
+  { kind: 'c', v: 13,  w: 14, col: '255,95,210' },
+  { kind: 'c', v: 3,  w: 16, col: '70,255,180' },
+  { kind: 'c', v: 15, w: 10, col: '255,181,71' },
+  { kind: 'c', v: 8,  w: 13, col: '110,170,255' },
+  { kind: 'c', v: 23, w: 6,  col: '255,120,150' },
 ];
 const Wheel = {
   cv: $('wheelCv'), ang: 0, spinning: false, last: -1,
@@ -4704,13 +4798,13 @@ const DECORS = {
 };
 // Route des échos : des étapes de 5 récompenses (pièces, pièces, cadeau mystère, décor, bonus)
 const ROAD_CHAPTERS = [
-  { cost: [40, 55, 75, 95, 120], r: [{ t: 'c', v: 10 }, { t: 'c', v: 10 }, { t: 'c', v: 10 }, { t: 'gift', id: 'disco' }, { t: 'decor', id: 'earth' }] },   // fin d'étape = nouveau décor
-  { cost: [175, 175, 175, 175, 175], r: [{ t: 'c', v: 20 }, { t: 'c', v: 20 }, { t: 'c', v: 20 }, { t: 'gift', id: 'heel' }, { t: 'decor', id: 'mars' }] },   // fin d'étape = nouveau décor
-  { cost: [225, 225, 225, 225, 225], r: [{ t: 'c', v: 25 }, { t: 'c', v: 25 }, { t: 'c', v: 25 }, { t: 'gift', id: 'meteor' }, { t: 'decor', id: 'moon' }] },   // fin d'étape = nouveau décor
-  { cost: [290, 290, 290, 290, 290], r: [{ t: 'c', v: 35 }, { t: 'c', v: 35 }, { t: 'c', v: 35 }, { t: 'gift', id: 'rugby' }, { t: 'decor', id: 'ocean' }] },   // fin d'étape = nouveau décor
-  { cost: [350, 350, 350, 350, 350], r: [{ t: 'c', v: 55 }, { t: 'c', v: 55 }, { t: 'c', v: 55 }, { t: 'gift', id: 'sperm' }, { t: 'decor', id: 'glacier' }] },   // fin d'étape = nouveau décor
+  { cost: [40, 55, 75, 95, 120], r: [{ t: 'c', v: 5 }, { t: 'c', v: 5 }, { t: 'c', v: 5 }, { t: 'gift', id: 'disco' }, { t: 'decor', id: 'earth' }] },   // fin d'étape = nouveau décor
+  { cost: [175, 175, 175, 175, 175], r: [{ t: 'c', v: 10 }, { t: 'c', v: 10 }, { t: 'c', v: 10 }, { t: 'gift', id: 'heel' }, { t: 'decor', id: 'mars' }] },   // fin d'étape = nouveau décor
+  { cost: [225, 225, 225, 225, 225], r: [{ t: 'c', v: 13 }, { t: 'c', v: 13 }, { t: 'c', v: 13 }, { t: 'gift', id: 'meteor' }, { t: 'decor', id: 'moon' }] },   // fin d'étape = nouveau décor
+  { cost: [290, 290, 290, 290, 290], r: [{ t: 'c', v: 18 }, { t: 'c', v: 18 }, { t: 'c', v: 18 }, { t: 'gift', id: 'rugby' }, { t: 'decor', id: 'ocean' }] },   // fin d'étape = nouveau décor
+  { cost: [350, 350, 350, 350, 350], r: [{ t: 'c', v: 28 }, { t: 'c', v: 28 }, { t: 'c', v: 28 }, { t: 'gift', id: 'sperm' }, { t: 'decor', id: 'glacier' }] },   // fin d'étape = nouveau décor
 ];
-const ROAD_AFTER = { cost: 400, r: [{ t: 'c', v: 50 }, { t: 'c', v: 50 }, { t: 'c', v: 60 }, { t: 'c', v: 60 }, { t: 'c', v: 90 }] };   // ensuite : pièces
+const ROAD_AFTER = { cost: 400, r: [{ t: 'c', v: 25 }, { t: 'c', v: 25 }, { t: 'c', v: 30 }, { t: 'c', v: 30 }, { t: 'c', v: 45 }] };   // ensuite : pièces
 const ROAD = ROAD_CHAPTERS.flatMap(c => c.r);
 const decorStep = id => Math.floor(ROAD.findIndex(r => r.t === 'decor' && r.id === id) / 5) + 1;   // étape (de 5 récompenses) qui débloque ce décor
 const roadReward = i => ROAD[i] || ROAD_AFTER.r[i % 5];
@@ -4745,7 +4839,7 @@ function grantRoad(r) {
   if (r.t === 'c') save.crystals += r.v;
   else if (r.t === 'decor') { if (!save.decors.includes(r.id)) save.decors.push(r.id); save.decor = r.id; }       // équipé direct : visible dès la partie suivante
   else if (r.t === 'mode') { if (!MODES[r.id].soon && !save.modes.includes(r.id)) save.modes.push(r.id); }
-  else if (r.t === 'gift') { if (save.orbs.includes(r.id)) save.crystals += 30; else unlockSkin('orb', r.id); }   // déjà possédé → 100 ◆
+  else if (r.t === 'gift') { if (save.orbs.includes(r.id)) save.crystals += 15; else unlockSkin('orb', r.id); }   // déjà possédé → 100 ◆
   else { unlockSkin(r.kind, r.id); }
 }
 // Ajoute les points ; renvoie l'état d'avant pour l'animation
@@ -5030,7 +5124,7 @@ $('btnMode').addEventListener('click', e => { return;
 });
 // Objectif du jour : même pour tous (tiré de la date), récompensé une seule fois
 const dailyTarget = () => 400 + 60 * (hashStr('cible-' + todayKey()) % 11);
-const dailyReward = () => 5 + Math.round(dailyTarget() / 50);
+const dailyReward = () => 3 + Math.round(dailyTarget() / 100);
 function renderDaily() {
   const d = save.daily.date === todayKey() ? save.daily : { best: 0, tries: 0 }, tg = dailyTarget(), done = save.daily.date === todayKey() && save.daily.claimed;
   $('dlDate').textContent = new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -5151,6 +5245,7 @@ ensureMissions(); ensureWeek(); persist();
 Rec.init();
 refreshMenu();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {});
+Bench.run(ms => { try { Bench.apply(ms); } catch (e) {} Bench.finished = true; });   // test de puissance pendant le logo de chargement
 requestAnimationFrame(t => { lastFrame = t; requestAnimationFrame(loop); });
 
 /* =====================================================================
@@ -5158,16 +5253,21 @@ requestAnimationFrame(t => { lastFrame = t; requestAnimationFrame(loop); });
    la boule monte, « tape » l'écran → onde sonar (vrais sons, vrais obstacles),
    puis le logo ECHO, puis l'accueil. Un toucher passe l'intro.
    ===================================================================== */
+// App Android : retire l'image de démarrage plein écran (même dessin que l'écran de chargement du jeu)
+function hideNativeSplash() {
+  if (hideNativeSplash.done) return; hideNativeSplash.done = true;
+  try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) Capacitor.nativePromise('EchoSplash', 'hide', {}).catch(() => {}); } catch (e) {}
+}
 const Intro = {
   // Chargement : le logo ECHO sur les étoiles (comme l'image de lancement de l'app), seule l'hélice du O tourne doucement.
   // Puis l'onde d'écho part du logo, qui glisse à sa place dans l'accueil.
   on: false, busy: false, HOLD: 800,
   dy() { return 0; }, draw() {}, update() {},
   start() {
-    if (/[?&]nointro/.test(location.search)) return;
+    if (/[?&]nointro/.test(location.search)) { hideNativeSplash(); return; }
     const el = this.el = $('intro'); el.className = 'on'; el.style.transition = 'none'; el.style.opacity = '1';
     el.innerHTML = '<canvas></canvas>';
-    this.on = this.busy = true;
+    this.on = this.busy = true; this._prep = false;
     try { AudioSys.init(); AudioSys.startMusic(); } catch (e) {}
     setTimeout(() => { const c = AudioSys.ctx; if (c && c.state !== 'running' && !AudioSys._unlocked) AudioSys.discard(); }, 150);
     state = 'menu'; G = null; showScreen('menu');            // l'accueil se met en place derrière, caché
@@ -5183,28 +5283,61 @@ const Intro = {
     Object.assign(lg.style, { left: (VW - lw) / 2 + 'px', width: lw + 'px' });
     lg.appendChild(real.cloneNode(true)); el.appendChild(lg);
     lg.style.top = (VH - lg.offsetHeight) / 2 + 'px'; lg.style.opacity = '1';
+    requestAnimationFrame(() => requestAnimationFrame(hideNativeSplash));   // l'écran du jeu est affiché : fondu depuis l'image de démarrage
     el.addEventListener('pointerdown', this._skip = e => { e.stopPropagation(); this.finish(true); });
-    this._lt = setTimeout(() => this.go(), this.HOLD);
+    // Jauge de chargement aux couleurs du jeu : elle avance toute seule, sans jamais se figer (animée par le téléphone lui-même,
+    // même quand le jeu est occupé à charger), puis file jusqu'au bout dès que tout est prêt.
+    const bar = this.bar = document.createElement('div'); bar.className = 'i-bar'; bar.innerHTML = '<i></i>'; el.appendChild(bar);
+    bar.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 400, fill: 'forwards' });
+    this.barA = bar.firstChild.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(.6)', offset: 0.3 }, { transform: 'scaleX(.82)', offset: 0.65 }, { transform: 'scaleX(.92)' }], { duration: 5000, delay: 400, easing: 'linear', fill: 'forwards' });
+    this._lt = setTimeout(() => this.whenReady(0), this.HOLD);
+  },
+  // La jauge finit sa course (0,25 s), s'efface, puis la transition démarre
+  fillBar(then) {
+    const bar = this.bar; if (!bar) return then();
+    const f = bar.firstChild; let cur = 0.5;
+    try { cur = new DOMMatrixReadOnly(getComputedStyle(f).transform).a; this.barA.cancel(); } catch (e) {}
+    f.animate([{ transform: `scaleX(${cur})` }, { transform: 'scaleX(1)' }], { duration: 250, easing: 'ease-out', fill: 'forwards' });
+    bar.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, delay: 270, fill: 'forwards' });
+    this.bar = null; this._lt = setTimeout(then, 460);
+  },
+  // On ne lance la transition que lorsque tout le travail de démarrage est fini (test de puissance compris) :
+  // pendant le glissement, le téléphone n'a plus rien d'autre à faire → animation fluide même sur un petit appareil.
+  whenReady(n) {
+    if (!this.on) return;
+    if (!Bench.finished && n < 60) { this._lt = setTimeout(() => this.whenReady(n + 1), 50); return; }
+    this.prep();
+    const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
+    idle(() => this.fillBar(() => requestAnimationFrame(() => requestAnimationFrame(() => this.go()))), { timeout: 600 });
   },
   // L'onde d'écho part du logo, le logo rejoint sa place, l'accueil apparaît autour
-  go() {
-    if (!this.on) return; this.busy = false; lastFrame = performance.now();
+  // Préparation (logo encore immobile) : tout ce qui coûte est fait ici, avant l'animation
+  prep() {
+    if (this._prep) return; this._prep = true;
+    this.busy = false; lastFrame = performance.now(); try { loopBody(lastFrame); } catch (e) {} this.busy = true;   // une image de l'accueil derrière, puis le moteur attend
     const el = this.el, lg = this.lg, real = document.querySelector('#menu .m-logo-svg');
+    lg.querySelectorAll('.heli').forEach(h => { h.style.animationPlayState = 'paused'; });   // rien à redessiner pendant le glissement
     const a = lg.getBoundingClientRect(), b = real.getBoundingClientRect(), cx = a.left + a.width / 2, cy = a.top + a.height / 2;
-    for (let i = 0; i < 2; i++) {
-      const ring = document.createElement('div'); ring.className = 'i-ring'; ring.style.left = cx + 'px'; ring.style.top = cy + 'px'; el.appendChild(ring);
-      ring.animate([{ opacity: 1, width: '10px', height: '10px', margin: '-5px 0 0 -5px' }, { opacity: 0, width: '900px', height: '900px', margin: '-450px 0 0 -450px' }], { duration: 850, delay: i * 120, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' });
-    }
-    lg.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)', offset: 0.18 }, { filter: 'brightness(1)' }], { duration: 650 });
-    try { if (AudioSys.ctx && AudioSys.ctx.state === 'running') AudioSys.sonar(0); } catch (e) {}
+    this.rings = [0, 1].map(() => { const ring = document.createElement('div'); ring.className = 'i-ring'; ring.style.left = cx + 'px'; ring.style.top = cy + 'px'; el.appendChild(ring); return ring; });
+    this.move = `translate(${(b.left + b.width / 2) - cx}px,${(b.top + b.height / 2) - cy}px) scale(${b.width / a.width})`;
     real.style.visibility = 'hidden'; this.real = real;                  // un seul logo à l'écran pendant le glissement
-    const dx = (b.left + b.width / 2) - cx, dy = (b.top + b.height / 2) - cy, sc = b.width / a.width;
-    lg.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${sc})` }], { duration: 700, delay: 120, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' });
-    el.firstChild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, delay: 220, easing: 'ease', fill: 'forwards' });
     el.style.background = 'transparent';
+  },
+  // L'onde d'écho part du logo, le logo rejoint sa place, l'accueil apparaît autour.
+  // Uniquement des déplacements, zooms et fondus : le téléphone les anime sans recalcul, même s'il est lent.
+  go() {
+    if (!this.on) return; this.prep();
+    const el = this.el, lg = this.lg;
+    this.rings.forEach((ring, i) => ring.animate([{ opacity: 1, transform: 'scale(.02)' }, { opacity: 0, transform: 'scale(2)' }], { duration: 850, delay: i * 120, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' }));
+    if (Q.tier < 2) lg.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)', offset: 0.18 }, { filter: 'brightness(1)' }], { duration: 650 });   // éclat du logo : seulement sur les téléphones à l'aise
+    Q.cool = 2;
+    lg.animate([{ transform: 'none' }, { transform: this.move }], { duration: 700, delay: 120, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' });
+    el.firstChild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, delay: 220, easing: 'ease', fill: 'forwards' });
+    try { if (AudioSys.ctx && AudioSys.ctx.state === 'running') AudioSys.sonar(0); } catch (e) {}
     this._lt = setTimeout(() => this.finish(false), 830);
   },
   finish(skipped) {
+    hideNativeSplash(); Q.cool = 2;
     if (!this.on) return; this.on = this.busy = false; clearTimeout(this._lt);
     const el = this.el; el.removeEventListener('pointerdown', this._skip);
     lastFrame = performance.now();
