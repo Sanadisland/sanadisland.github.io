@@ -24,6 +24,8 @@
 html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:var(--font);
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;background:var(--bg)}
+#gl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;background:var(--bg)}
+.glmode #game{background:transparent}
 #ui{position:fixed;inset:0;pointer-events:none}
 
 /* ---------- Écrans ---------- */
@@ -2240,7 +2242,7 @@ const FpsBox = {
     this.t += dt; this.n++; if (dt > this.worst) this.worst = dt; if (state === 'play' && dt > 0.05) this.gels++;
     if (this.t < 0.5) return;
     const fps = Math.round(this.n / this.t), cap = Math.round(PACE.hz / PACE.div);
-    this.el.textContent = `${fps}/${cap} fps · ${Q.fx.name}\npire ${Math.round(this.worst * 1000)} ms · gels ${this.gels}` + (Bench.ms != null ? `\ntest ${Math.round(Bench.ms)} ms · ${PACE.hz} Hz` : '');
+    this.el.textContent = `${fps}/${cap} fps · ${Q.fx.name}${GLR.on ? ' · GPU' : ''}\npire ${Math.round(this.worst * 1000)} ms · gels ${this.gels}` + (Bench.ms != null ? `\ntest ${Math.round(Bench.ms)} ms · ${PACE.hz} Hz` : '') + (GLR.msgl != null ? `\nGPU ${GLR.msgl.toFixed(1)} / 2D ${GLR.ms2d.toFixed(1)} ms` : '');
     this.el.style.color = fps >= cap * 0.9 ? '#7dffb0' : fps >= cap * 0.7 ? '#ffd36a' : '#ff6b7a';
     this.t = 0; this.n = 0; this.worst = 0;
   },
@@ -2285,6 +2287,9 @@ const Q = {
     const r = this.run;
     if (r.n > 120) {
       const rf = r.n / r.t, slowK = r.slow / r.n; this.run = { t: 0, n: 0, slow: 0 }; this.emDone = false; this.emerg = 0;
+      if ((rf < cap * 0.85 || slowK > 0.08) && GLR.on && !GLR.tried2d) {   // partie lente avec la carte graphique : on essaie d'abord l'ancien dessin
+        GLR.tried2d = true; GLR.prefer = false; save.glPref = false; save.glBad = 1; persist(); resize(); return;   // retenu pour les prochains lancements
+      }
       if ((rf < cap * 0.85 || slowK > 0.08) && this.tier < TIERS.length - 1) { const t = Math.min(TIERS.length - 1, this.tier + (rf < cap * 0.63 ? 2 : 1)); this.ceiling = Math.max(this.ceiling, t); this.good = 0; this.set(t); return; }
       if (rf > cap * 0.96 && slowK < 0.01 && this.tier > this.ceiling) { if (++this.good >= 2) { this.good = 0; this.set(this.tier - 1); } }   // 2 parties parfaites avant de remonter
       return;
@@ -2386,7 +2391,153 @@ const FILTER_OK = typeof CanvasRenderingContext2D !== 'undefined' && 'filter' in
    CANVAS & VIEWPORT
    ===================================================================== */
 const cvs = $('game');
-const ctx = cvs.getContext('2d', { alpha: false });
+const ctx = cvs.getContext('2d');   // transparent : la couche WebGL peut se trouver dessous
+
+/* =====================================================================
+   Couche WebGL (téléphones modestes : qualités MIN et LITE)
+   Les effets lumineux les plus nombreux (fond, étoiles, poussière, ondes, faisceaux, particules, lueurs, flash)
+   sont envoyés à la carte graphique en 2 ordres de dessin par image, au lieu de plusieurs centaines d'ordres
+   calculés par le processeur. Ils s'additionnent (lumière), donc leur ordre n'a pas d'importance.
+   Couche du dessous = WebGL ; couche du dessus = canvas 2D transparent (murs, orbe, textes, vignette).
+   Repli automatique sur l'ancien dessin si WebGL est absent ou perdu.
+   ===================================================================== */
+const GLR = {
+  ok: false, on: false, gl: null, c: null, cap: 48000, n: 0, nBg: 0, M: null, F: 10,
+  init() {
+    if (/[?&]nogl/.test(location.search)) return;
+    try {
+      const c = document.createElement('canvas'); c.id = 'gl';
+      const gl = c.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+      if (!gl) return;
+      const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, `attribute vec2 p; attribute vec4 c; attribute vec2 u; attribute vec2 q; uniform vec2 res;
+        varying vec4 vc; varying vec2 vu; varying vec2 vq;
+        void main(){ vc=c; vu=u; vq=q; gl_Position=vec4(p.x/res.x*2.0-1.0, 1.0-p.y/res.y*2.0, 0.0, 1.0); }`));
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec4 vc; varying vec2 vu; varying vec2 vq;
+        void main(){ float m=1.0; if(vq.y>0.0){ float d=abs(length(vu)-vq.x); m=clamp(vq.y+0.5-d,0.0,1.0); } float a=vc.a*m; gl_FragColor=vec4(vc.rgb*a,a); }`));
+      gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link');
+      gl.useProgram(pr);
+      this.buf = new Float32Array(this.cap * this.F);
+      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, this.buf.byteLength, gl.DYNAMIC_DRAW);
+      const st = this.F * 4, at = (name, n, off) => { const l = gl.getAttribLocation(pr, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, st, off * 4); };
+      at('p', 2, 0); at('c', 4, 2); at('u', 2, 6); at('q', 2, 8);
+      this.uRes = gl.getUniformLocation(pr, 'res');
+      gl.disable(gl.DEPTH_TEST);
+      this.gl = gl; this.c = c; this.ok = true;
+      c.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ok = false; this.sync(); });
+      cvs.parentNode.insertBefore(c, cvs);
+    } catch (e) { this.ok = false; this.c = null; }
+  },
+  // Active la couche WebGL seulement sur les qualités modestes (là où elle fait la différence)
+  prefer: save.glPref !== false, ms2d: null, msgl: null,
+  // Au chargement : la même scène chargée (anneaux, faisceaux, points) dessinée des deux façons, chronométrée sur CE téléphone.
+  // On garde la carte graphique seulement si elle est nettement plus rapide que l'ancien dessin.
+  decide() {
+    if (!this.ok) return;
+    try {
+      const w = cvs.width, h = cvs.height, cx = w / 2, cy = h * 0.6, gl = this.gl;
+      const rings = [0.2, 0.4, 0.6, 0.8, 1.0].map(f => f * h * 0.5), rays = Array.from({ length: 14 }, (_, i) => i * 0.449);
+      const dots = Array.from({ length: 220 }, (_, i) => [(i * 97) % w, (i * 53) % h, 1 + (i % 3)]);
+      const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; const x = c2.getContext('2d');
+      const p1 = document.createElement('canvas'); p1.width = p1.height = 1; const px = p1.getContext('2d', { willReadFrequently: true });
+      const d2 = () => {
+        x.globalCompositeOperation = 'source-over'; x.fillStyle = '#080a1d'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'lighter';
+        for (const r of rings) { x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.strokeStyle = 'rgba(0,240,255,.26)'; x.lineWidth = 8; x.stroke(); x.strokeStyle = 'rgba(0,240,255,.9)'; x.lineWidth = 2; x.stroke(); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 0.8; x.stroke(); }
+        const R0 = h * 0.4, gr = x.createRadialGradient(cx, cy, 8, cx, cy, R0); gr.addColorStop(0, 'rgba(0,240,255,.5)'); gr.addColorStop(0.6, 'rgba(0,240,255,.22)'); gr.addColorStop(1, 'rgba(0,240,255,0)');
+        x.beginPath(); for (const an of rays) { x.moveTo(cx + Math.cos(an) * 10, cy + Math.sin(an) * 10); x.lineTo(cx + Math.cos(an - 0.01) * R0, cy + Math.sin(an - 0.01) * R0); x.lineTo(cx + Math.cos(an + 0.01) * R0, cy + Math.sin(an + 0.01) * R0); x.closePath(); } x.fillStyle = gr; x.fill();
+        x.fillStyle = 'rgb(220,225,255)'; for (const d of dots) { x.globalAlpha = 0.6; x.fillRect(d[0], d[1], d[2], d[2]); } x.globalAlpha = 1;
+        px.drawImage(c2, 0, 0, 1, 1); px.getImageData(0, 0, 1, 1);
+      };
+      this.c.width = w; this.c.height = h; gl.viewport(0, 0, w, h); gl.uniform2f(this.uRes, w, h);
+      const rd = new Uint8Array(4), C = [0, 240 / 255, 1], Wt = [1, 1, 1], Bg = [8 / 255, 10 / 255, 29 / 255];
+      const dg = () => {
+        this.begin(); this.ma = 1; this.mb = 0; this.mc = 0; this.md = 1; this.me = 0; this.mf = 0; this.k = 1;
+        this.rect(0, 0, w, h, Bg, 1); this.nBg = this.n;
+        for (const r of rings) { this.ring(cx, cy, r, 8, C, 0.26); this.ring(cx, cy, r, 2, C, 0.9); this.ring(cx, cy, r, 0.8, Wt, 0.7); }
+        const R0 = h * 0.4; for (const an of rays) this.tri(cx, cy, 0.5, cx + Math.cos(an - 0.01) * R0, cy + Math.sin(an - 0.01) * R0, 0, cx + Math.cos(an + 0.01) * R0, cy + Math.sin(an + 0.01) * R0, 0, C);
+        for (const d of dots) this.rect(d[0], d[1], d[2], d[2], STAR_F, 0.6);
+        this.end(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rd);   // attend que la carte graphique ait vraiment fini
+      };
+      const time = f => { const t = []; for (let i = 0; i < 5; i++) { const a = performance.now(); f(); t.push(performance.now() - a); } t.shift(); t.sort((a, b) => a - b); return (t[1] + t[2]) / 2; };
+      this.ms2d = time(d2); this.msgl = time(dg);
+      this.prefer = !save.glBad && this.msgl < this.ms2d * 0.8;
+      if (save.glPref !== this.prefer) { save.glPref = this.prefer; persist(); }
+    } catch (e) { this.prefer = false; }
+  },
+  sync() {
+    this.on = this.ok && LOFX && this.prefer;
+    document.documentElement.classList.toggle('glmode', this.on);
+    if (!this.c) return;
+    this.c.style.display = this.on ? 'block' : 'none';
+    if (this.on) {
+      this.c.width = cvs.width; this.c.height = cvs.height;
+      this.c.style.width = cvs.style.width; this.c.style.height = cvs.style.height; this.c.style.transform = cvs.style.transform;
+      this.gl.viewport(0, 0, cvs.width, cvs.height); this.gl.uniform2f(this.uRes, cvs.width, cvs.height);
+    }
+  },
+  begin() { this.n = 0; this.nBg = 0; },
+  ma: 1, mb: 0, mc: 0, md: 1, me: 0, mf: 0, k: 1,
+  // position courante du dessin 2D (zoom, caméra, secousse) reprise telle quelle, copiée en nombres simples (lecture rapide)
+  mat() { const m = ctx.getTransform(); this.M = m; this.ma = m.a; this.mb = m.b; this.mc = m.c; this.md = m.d; this.me = m.e; this.mf = m.f; this.k = Math.hypot(m.a, m.b); },
+  v(x, y, r, g, b, a, u0, u1, q0, q1) {
+    if (this.n >= this.cap) return;
+    const o = this.n++ * this.F, B = this.buf;
+    B[o] = this.ma * x + this.mc * y + this.me; B[o + 1] = this.mb * x + this.md * y + this.mf;
+    B[o + 2] = r; B[o + 3] = g; B[o + 4] = b; B[o + 5] = a; B[o + 6] = u0; B[o + 7] = u1; B[o + 8] = q0; B[o + 9] = q1;
+  },
+  sc() { return this.k; },
+  // rectangle plein, opacité éventuellement différente en haut et en bas (dégradé vertical)
+  rect(x, y, w, h, c, aTop, aBot = aTop, c2 = c) {
+    if (this.n + 6 > this.cap) return;
+    this.v(x, y, c[0], c[1], c[2], aTop, 0, 0, 0, -1); this.v(x + w, y, c[0], c[1], c[2], aTop, 0, 0, 0, -1); this.v(x, y + h, c2[0], c2[1], c2[2], aBot, 0, 0, 0, -1);
+    this.v(x + w, y, c[0], c[1], c[2], aTop, 0, 0, 0, -1); this.v(x + w, y + h, c2[0], c2[1], c2[2], aBot, 0, 0, 0, -1); this.v(x, y + h, c2[0], c2[1], c2[2], aBot, 0, 0, 0, -1);
+  },
+  // disque aux bords adoucis (une seule forme rectangulaire, le contour est calculé par la carte graphique)
+  disc(x, y, r, c, a) {
+    if (this.n + 6 > this.cap || a <= 0.004) return;
+    const k = this.sc(), R = r + 1.5 / k, d = R * k, rd = r * k;
+    this.v(x - R, y - R, c[0], c[1], c[2], a, -d, -d, 0, rd); this.v(x + R, y - R, c[0], c[1], c[2], a, d, -d, 0, rd); this.v(x - R, y + R, c[0], c[1], c[2], a, -d, d, 0, rd);
+    this.v(x + R, y - R, c[0], c[1], c[2], a, d, -d, 0, rd); this.v(x + R, y + R, c[0], c[1], c[2], a, d, d, 0, rd); this.v(x - R, y + R, c[0], c[1], c[2], a, -d, d, 0, rd);
+  },
+  // anneau : bande de triangles qui ne couvre que l'anneau lui-même (peu de pixels à calculer)
+  ring(x, y, r, lw, c, a) {
+    if (a <= 0.004) return;
+    const k = this.sc(), hw = lw * 0.5, rp = r * k, N = Math.max(16, Math.min(64, Math.ceil(rp * 0.12)));   // 64 segments suffisent : écart au vrai cercle < 1 pixel
+    const sag = rp * (1 - Math.cos(Math.PI / N)), mg = (hw * k + 1.5 + sag) / k, ri = Math.max(0, r - hw - mg), ro = r + hw + mg;
+    const hwp = hw * k, ui = (ri - r) * k, uo = (ro - r) * k;
+    if (this.n + N * 6 > this.cap) return;
+    let c0 = 1, s0 = 0;
+    for (let i = 1; i <= N; i++) {
+      const an = i / N * TAU, c1 = Math.cos(an), s1 = Math.sin(an);
+      this.v(x + c0 * ri, y + s0 * ri, c[0], c[1], c[2], a, ui, 0, 0, hwp); this.v(x + c0 * ro, y + s0 * ro, c[0], c[1], c[2], a, uo, 0, 0, hwp); this.v(x + c1 * ri, y + s1 * ri, c[0], c[1], c[2], a, ui, 0, 0, hwp);
+      this.v(x + c0 * ro, y + s0 * ro, c[0], c[1], c[2], a, uo, 0, 0, hwp); this.v(x + c1 * ro, y + s1 * ro, c[0], c[1], c[2], a, uo, 0, 0, hwp); this.v(x + c1 * ri, y + s1 * ri, c[0], c[1], c[2], a, ui, 0, 0, hwp);
+      c0 = c1; s0 = s1;
+    }
+  },
+  tri(x0, y0, a0, x1, y1, a1, x2, y2, a2, c) {
+    if (this.n + 3 > this.cap) return;
+    this.v(x0, y0, c[0], c[1], c[2], a0, 0, 0, 0, -1); this.v(x1, y1, c[0], c[1], c[2], a1, 0, 0, 0, -1); this.v(x2, y2, c[0], c[1], c[2], a2, 0, 0, 0, -1);
+  },
+  // fond (dégradé vertical à 3 couleurs), dessiné en premier, sans mélange
+  bg(cols) {
+    ctx.setTransform(S, 0, 0, S, 0, 0); this.mat();
+    const a = rgbf(cols[0]), b = rgbf(cols[1]), c = rgbf(cols[2]);
+    this.rect(0, 0, W, H / 2, a, 1, 1, b); this.rect(0, H / 2, W, H / 2, b, 1, 1, c); this.nBg = this.n;
+  },
+  end() {
+    const gl = this.gl; if (!gl || gl.isContextLost()) return;
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.buf.subarray(0, this.n * this.F));
+    if (!this.nBg) { gl.clearColor(0.02, 0.016, 0.05, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    gl.disable(gl.BLEND); if (this.nBg) gl.drawArrays(gl.TRIANGLES, 0, this.nBg);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);   // lumière : les couleurs s'additionnent
+    if (this.n > this.nBg) gl.drawArrays(gl.TRIANGLES, this.nBg, this.n - this.nBg);
+  },
+};
+const RGBF = new Map();
+function rgbf(s) { let v = RGBF.get(s); if (!v) { const p = s.split(','); v = [p[0] / 255, p[1] / 255, p[2] / 255]; if (RGBF.size > 400) RGBF.clear(); RGBF.set(s, v); } return v; }
+const WHITE_F = [1, 1, 1], STAR_F = [220 / 255, 225 / 255, 1];
+
 const W = CFG.W, PR = CFG.PLAYER_R;
 let H = 640, S = 1, DPR = 1, PY = 470, safeTop = 0;
 let SIDE = false, SIDE_LAND = false;   // mode horizontal ; LAND = l'iPhone a tourné l'écran tout seul (pas de verrouillage)
@@ -2410,6 +2561,7 @@ const VIG_C = FullCache.make(true);
 // Fond : dégradé vertical → une colonne de 1 pixel de large suffit, étirée sur l'écran (recalcul quasi gratuit)
 const BG_COL = { c: document.createElement('canvas'), x: null, key: null };
 function drawBgCached() {
+  if (GLR.on) { GLR.bg(bgCols); return; }
   const e = BG_COL, h = cvs.height;
   if (e.c.height !== h || !e.x) { e.c.width = 1; e.c.height = h; e.x = e.c.getContext('2d', { alpha: false }); e.key = null; }
   if (e.key !== bgKey) {
@@ -2434,6 +2586,7 @@ function drawVignetteCached(vI, alpha) {
 // là où l'ancien halo circulaire était visible ; aucun calcul plein écran.
 function drawEdgeCached(rgb, alpha) {
   const a = clamp(alpha, 0, 1), h = H * 0.24; if (a < 0.01) return;
+  if (GLR.on) { GLR.mat(); const c = rgbf(rgb); GLR.rect(0, 0, W, h, c, a * 0.55, 0); GLR.rect(0, H - h, W, h, c, 0, a * 0.55); return; }
   const top = `rgba(${rgb},${(a * 0.55).toFixed(3)})`, none = `rgba(${rgb},0)`;
   ctx.globalCompositeOperation = 'lighter';
   let g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, top); g.addColorStop(1, none); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h);
@@ -2466,6 +2619,7 @@ function resize() {
   cvs.width = Math.round(cw * DPR); cvs.height = Math.round(ch * DPR);
   S = cvs.width / W; PY = H * (SIDE ? CFG.SIDE_PLAYER_Y : CFG.PLAYER_Y);
   cvs.style.transform = SIDE ? 'translate(-50%,-50%) rotate(90deg)' : '';
+  if (GLR.ok || GLR.c) GLR.sync();
   const top = (vh - ch) / 2;
   safeTop = SIDE ? 8 : Math.max(0, safeProbe.offsetHeight - top) * (W / cw);
   bgGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -2493,6 +2647,7 @@ function layoutHud(cw, ch, left, topPx) {
   st.setProperty('--u', (cw / W).toFixed(4)); st.setProperty('--top', (safeTop + 14).toFixed(1)); st.setProperty('--py', PY.toFixed(1)); st.setProperty('--h', H.toFixed(1));
 }
 addEventListener('resize', () => { resize(); if (typeof alignMenuScene === 'function') requestAnimationFrame(alignMenuScene); });
+GLR.init();
 resize();
 
 /* =====================================================================
@@ -3596,6 +3751,18 @@ function drawRays(list = G.waves, T = G.T, yFn = sy) {
     budget--;
     const ra = 1 - age / 0.5, r = age * CFG.SONAR_SPEED * (w.k || 1); if (r < 16) continue;
     const cx = w.x, cy = yFn(w.wy), col = w.rgb || waveRGB;
+    if (GLR.on) {   // carte graphique : chaque faisceau = 3 triangles, l'opacité décroît vers l'extérieur
+      GLR.mat(); const c = rgbf(col), a0 = 0.5 * ra, a1 = 0.22 * ra, rm = 8 + (r - 8) * 0.6;
+      for (let i = 0; i < w.rays.length; i += step) {
+        const an = w.rays[i], hw = (0.004 + (i % 4) * 0.003) * (step === 2 ? 1.4 : 1);
+        const ca = Math.cos(an), sa = Math.sin(an), c1 = Math.cos(an - hw), s1 = Math.sin(an - hw), c2 = Math.cos(an + hw), s2 = Math.sin(an + hw);
+        const m1x = cx + c1 * rm, m1y = cy + s1 * rm, m2x = cx + c2 * rm, m2y = cy + s2 * rm;
+        GLR.tri(cx + ca * 10, cy + sa * 10, a0, m1x, m1y, a1, m2x, m2y, a1, c);
+        GLR.tri(m1x, m1y, a1, cx + c1 * r, cy + s1 * r, 0, cx + c2 * r, cy + s2 * r, 0, c);
+        GLR.tri(m1x, m1y, a1, cx + c2 * r, cy + s2 * r, 0, m2x, m2y, a1, c);
+      }
+      continue;
+    }
     const gr = ctx.createRadialGradient(cx, cy, 8, cx, cy, r);
     gr.addColorStop(0, `rgba(${col},${0.5 * ra})`); gr.addColorStop(0.6, `rgba(${col},${0.22 * ra})`); gr.addColorStop(1, `rgba(${col},0)`);
     ctx.beginPath();
@@ -3835,6 +4002,15 @@ function drawOrbFX(x, y, T) {
 }
 
 function drawWaves(list, T, yFn) {
+  if (GLR.on) {   // carte graphique : 3 anneaux par onde (halo, cœur coloré, fil blanc)
+    GLR.mat();
+    for (const w of list) {
+      const r = (T - w.t0) * CFG.SONAR_SPEED * (w.k || 1); if (r <= 0) continue;
+      const a = Math.pow(1 - r / CFG.SONAR_MAX_R, 1.4) * (w.soft ? 0.6 : 1), x = w.x, y = yFn(w.wy), c = rgbf(w.death ? dangerRGB : (w.rgb || waveRGB));
+      GLR.ring(x, y, r, 8, c, 0.26 * a); GLR.ring(x, y, r, 2, c, 0.9 * a); GLR.ring(x, y, r, 0.8, WHITE_F, 0.7 * a);
+    }
+    return;
+  }
   ctx.globalCompositeOperation = 'lighter';
   for (const w of list) {
     const r = (T - w.t0) * CFG.SONAR_SPEED * (w.k || 1); if (r <= 0) continue;
@@ -3853,7 +4029,7 @@ function drawDust(dt, speed, waves, T, yFn) {
   const dustRGB = G && DECORS[G.decor] && DECORS[G.decor].dust || '200,210,255';
   const orbLit = G && !G.dead && (state === 'play' || state === 'paused') ? orbRGB(G.T) : null;
   ctx.globalCompositeOperation = 'lighter';
-  let lastCol = null;
+  let lastCol = null; const gl = GLR.on; if (gl) GLR.mat();
   for (const p of dust) {
     p.y += (speed * p.z * 0.35 + 6) * dt;
     if (p.y > H + 4) { p.y = -4; p.x = Math.random() * W; }
@@ -3866,6 +4042,7 @@ function drawDust(dt, speed, waves, T, yFn) {
     }
     const a = 0.05 + 0.12 * p.z + 0.8 * boost, r = (0.8 + 1.4 * p.z) * 0.5;
     const col = boost > 0.05 ? boostRGB : dustRGB;
+    if (gl) { GLR.rect(p.x - r, p.y - r, r * 2, r * 2, rgbf(col), Math.min(1, a)); continue; }
     if (LOFX) { DotBatch.add(col, a, p.x, p.y, r); continue; }
     if (col !== lastCol) { ctx.fillStyle = `rgb(${col})`; lastCol = col; }   // couleur changée seulement si besoin
     ctx.globalAlpha = Math.min(1, a); ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
@@ -4051,7 +4228,7 @@ function drawGhostAndRecord() {
 function drawParticles() {
   const g = G;
   ctx.globalCompositeOperation = 'lighter';
-  let lastRgb = null;
+  let lastRgb = null; const gl = GLR.on; if (gl) GLR.mat();
   for (const p of g.parts) {
     const y = sy(p.wy), a = clamp(p.life / p.max, 0, 1);
     if (p.shard) {
@@ -4062,6 +4239,7 @@ function drawParticles() {
       ctx.fillStyle = `rgba(${p.rgb},${a * 0.35})`; ctx.fill(); ctx.strokeStyle = `rgba(255,255,255,${a * 0.9})`; ctx.lineWidth = 0.8; ctx.stroke();
       ctx.restore(); continue;
     }
+    if (gl) { GLR.disc(p.x, y, p.s * 0.55, rgbf(p.rgb), a); continue; }   // carte graphique
     if (LOFX) { DotBatch.add(p.rgb, a, p.x, y, p.s * 0.55); continue; }   // téléphone modeste : points groupés
     ctx.fillStyle = `rgba(${p.rgb},${a})`; ctx.beginPath(); ctx.arc(p.x, y, p.s * 0.55, 0, TAU); ctx.fill();
   }
@@ -4294,11 +4472,13 @@ function drawNebula(scroll) {
 function drawStars(scroll) {
   const bk = beatK(), sk = G && DECORS[G.decor] && DECORS[G.decor].ground ? 0.35 + atmoK() * 0.9 : 1;   // peu d'étoiles dans l'atmosphère
   ctx.fillStyle = 'rgb(220,225,255)';
+  const gl = GLR.on; if (gl) GLR.mat();
   for (const st of stars) {
     const yy = (st.y * H + scroll * 0.03 * (0.5 + st.s)) % H + GYRO.y * 6 * (0.4 + st.s) * CFG.GYRO_PARALLAX;
     const a = Math.min(1, (0.12 + 0.4 * st.s) * (0.6 + 0.4 * Math.sin(NOW * 2 + st.ph)) * (1 + bk * 1.2) * sk), z = 0.7 + st.s;
     const r = z * 0.5;   // points minuscules : un carré se dessine bien plus vite qu'un cercle, identique à l'œil
     const sx = st.x + GYRO.x * 10 * (0.4 + st.s) * CFG.GYRO_PARALLAX;
+    if (gl) { GLR.rect(sx - r, yy - r, r * 2, r * 2, STAR_F, a); continue; }
     if (LOFX) { DotBatch.add('220,225,255', a, sx, yy, r); continue; }
     ctx.globalAlpha = a; ctx.fillRect(sx - r, yy - r, r * 2, r * 2);
   }
@@ -4355,6 +4535,7 @@ function lensFX() {
 let lastFrame = performance.now();
 function render(dtReal, dtGame) {
   FRAME++;
+  if (GLR.on) { GLR.begin(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cvs.width, cvs.height); }
   ctx.setTransform(S, 0, 0, S, 0, 0);
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   drawBgCached();
@@ -4410,10 +4591,12 @@ function render(dtReal, dtGame) {
     ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
     FX.rainbow = Math.max(0, FX.rainbow - dtReal * 0.75);
   }
-  if (FX.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${FX.flashRGB},${FX.flash * 0.5})`; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; FX.flash = Math.max(0, FX.flash - dtReal * 2.5); }
+  if (FX.flash > 0 && GLR.on) { ctx.setTransform(S, 0, 0, S, 0, 0); GLR.mat(); GLR.rect(0, 0, W, H, rgbf(FX.flashRGB), FX.flash * 0.5); }
+  if (FX.flash > 0) { if (!GLR.on) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${FX.flashRGB},${FX.flash * 0.5})`; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; } FX.flash = Math.max(0, FX.flash - dtReal * 2.5); }
   if (inGame && G.slowT > 0 && state === 'play') { ctx.fillStyle = `rgba(80,140,255,${0.12 * Math.min(1, G.slowT)})`; ctx.fillRect(0, 0, W, H); }
   if (inGame && state !== 'over' && !G.demo) drawHUD();
   if (state === 'intro') Intro.draw();
+  if (GLR.on) GLR.end();
 }
 
 /* =====================================================================
@@ -5401,7 +5584,7 @@ ensureMissions(); ensureWeek(); persist();
 Rec.init();
 refreshMenu();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {});
-Bench.run(ms => { try { Bench.apply(ms); } catch (e) {} Bench.finished = true; });   // test de puissance pendant le logo de chargement
+Bench.run(ms => { try { Bench.apply(ms); } catch (e) {} try { GLR.decide(); GLR.sync(); } catch (e) {} Bench.finished = true; });   // test de puissance pendant le logo de chargement
 requestAnimationFrame(t => { lastFrame = t; requestAnimationFrame(loop); });
 
 /* =====================================================================
