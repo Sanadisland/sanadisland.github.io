@@ -282,6 +282,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff
 /* Réglages */
 #settings{background:rgba(5,4,13,.96);justify-content:flex-start}
 .set-card{border-radius:20px;padding:6px 18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);text-align:left;margin-top:12px}
+#fpsBox{position:fixed;left:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);z-index:9999;font:600 11px/1.35 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.6);padding:4px 7px;border-radius:6px;pointer-events:none;white-space:pre;display:none}
 .set-row{display:flex;align-items:center;justify-content:space-between;padding:16px 0;font-size:16px;border-bottom:1px solid rgba(255,255,255,.07)}
 .set-row:last-child{border-bottom:0}
 .set-row.col{flex-direction:column;align-items:stretch;gap:12px}
@@ -853,6 +854,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff
       <div class="set-row col"><span>Qualité graphique</span>
         <div class="seg" id="segQ"><button data-q="auto">Auto</button><button data-q="high">Ultra</button><button data-q="low">Éco</button></div>
         <small id="qInfo"></small></div>
+      <div class="set-row"><span>Compteur de fluidité</span><button id="btnFps" class="tgl" aria-label="FPS"><i></i></button></div>
       <div class="set-row col"><span>Langue</span><div class="seg" id="segL"><button data-l="en">English</button><button data-l="fr">Français</button></div></div>
       <div class="set-row col"><span>Fond d'écran</span><div class="bgs" id="setBg"></div><small>Les fonds se débloquent sur la route des échos.</small></div>
     </div>
@@ -990,7 +992,7 @@ const LOCALE = LANG === 'fr' ? 'fr-FR' : 'en-US';
 const DEC = () => LANG === 'fr' ? ',' : '.';
 function setLang(l) { try { localStorage.setItem('echo_lang_v2', l); } catch (e) {} location.reload(); }
 document.documentElement.lang = LANG;
-const I18N_D = {"Disco": "Disco", "Talon": "High heel", "Accueil": "Home", "Chercher un pays…": "Search a country…", "Cristaux": "Crystals", "Décors": "Backdrops", "Défi du jour": "Daily challenge", "Fermer": "Close", "Jeux": "Games", "Jouer": "Play", "Mode de jeu": "Game mode", "Passer": "Skip", "Quêtes": "Quests", "Retour": "Back", "Roue cadeau": "Gift wheel", "Réglages": "Settings", "Skins": "Skins", "Son": "Sound", "Vibrations": "Haptics", "Vies": "Lives", "ECHO": "ECHO", "Auto": "Auto", "CADEAU MYSTÈRE !": "MYSTERY GIFT!", "CLASSIQUE": "CLASSIC", "COMBO": "COMBO", "CONTINUER ?": "CONTINUE?", "Copier": "Copy", "Drapeaux du monde": "World flags", "DÉFI": "CHALLENGE", "DÉFI DU JOUR": "DAILY CHALLENGE", "Défi": "Challenge", "ESSAIS": "ATTEMPTS", "Fond d'écran": "Background", "JEUX": "GAMES", "JOUER": "PLAY", "Les fonds se débloquent sur la route des échos.": "Backgrounds unlock along the echo road.", "L'orbe fonce vers la droite, glisse ton doigt en haut et en bas.": "The orb speeds to the right. Swipe up and down.", "Menu": "Menu", "Même niveau pour tout le monde aujourd'hui : mêmes murs, mêmes cristaux. Rejoue autant que tu veux.": "Same level for everyone today: same walls, same crystals. Play as many times as you like.", "MEILLEUR SCORE": "BEST SCORE", "NOUVEAU RECORD": "NEW RECORD", "OBJECTIF DU JOUR": "TODAY'S GOAL", "OBTENIR": "GET IT", "Onde sonar": "Sonar wave", "Orbe": "Orb", "PAUSE — TAP POUR REPRENDRE": "PAUSED — TAP TO RESUME", "PUISSANCE": "POWER", "Partager": "Share", "Partager le tableau": "Share the painting", "Partie": "Run", "Purement cosmétique. Les cristaux ◆ se ramassent en jeu et via les missions.": "Purely cosmetic. Crystals ◆ are collected in-game and through missions.", "QUÊTES": "QUESTS", "Qualité graphique": "Graphics quality", "ROUE": "WHEEL", "Record": "Best", "RÉGLAGES": "SETTINGS", "SKINS": "SKINS", "Super !": "Awesome!", "SÉRIE": "STREAK", "TAPE L'ÉCRAN POUR L'OUVRIR": "TAP THE SCREEN TO OPEN IT", "TAPE POUR JOUER": "TAP TO PLAY", "TOURNER": "SPIN", "AU HASARD": "RANDOM", "Ta partie en peinture": "Your run, painted", "Tableau": "Painting", "Tap pour rejouer": "Tap to play again", "Tape l'écran pour voir les obstacles": "Tap the screen to see the obstacles", "Tiens-le à l'horizontale, puis tape l'écran pour jouer.": "Hold it flat, then tap the screen to play.", "Tourne ton téléphone": "Rotate your phone", "Tu as des vies": "You have lives", "UTILISER LA VIE": "USE A LIFE", "Ultra": "Ultra", "Un tour gratuit toutes les 12 h": "One free spin every 12 h", "Vidéo": "Video", "Vidéo…": "Video…", "Vidéo ↓": "Video ↓", "points": "points", "Éco": "Eco", "Équipé": "Equipped", "Choisir": "Select", "Langue": "Language", "Français": "Français", "English": "English", "Glisse ton doigt pour lancer la roue : plus tu glisses vite, plus elle tourne !": "Swipe your finger to spin the wheel: the faster you swipe, the longer it spins!", "La roue tourne…": "The wheel is spinning…", "Glisse plus vite pour lancer la roue !": "Swipe faster to spin the wheel!", "ajoutés à tes cristaux": "added to your crystals", "Tu as déjà tous les skins : cristaux à la place !": "You already own every skin: crystals instead!", "Skin mystère": "Mystery skin", "SKIN": "SKIN", "← GLISSE →": "← SWIPE →", "fais glisser ton doigt à gauche et à droite pour déplacer la boule": "slide your finger left and right to move the ball", "TAPE L'ÉCRAN": "TAP THE SCREEN", "révèle les obstacles invisibles (jeu au ralenti : essaie !)": "reveals the invisible obstacles (game in slow motion: try it!)", "OBSTACLE DEVANT !": "OBSTACLE AHEAD!", "tape l'écran pour le voir": "tap the screen to see it", "ATTENTION !": "WATCH OUT!", "tape l'écran maintenant pour voir le mur": "tap the screen now to see the wall", "PARFAIT !": "PERFECT!", "passe par les espaces libres": "go through the open gaps", "FRÔLEMENT": "GRAZE", "CRISTAL": "CRYSTAL", "CRISTAL RARE": "RARE CRYSTAL", "CRISTAUX": "CRYSTALS", "BOUCLIER": "SHIELD", "RALENTI": "SLOW-MO", "AIMANT": "MAGNET", "ECHO LONG ×3": "LONG ECHO ×3", "PHARE": "BEACON", "FRAGMENT": "FRAGMENT", "TURBO": "TURBO", "CLÉ MAGIQUE": "MAGIC KEY", "VOYAGE DANS LE TEMPS": "TIME TRAVEL", "TURBO ! TU BRISES TOUT": "TURBO! YOU SMASH EVERYTHING", "BOUCLIER BRISÉ": "SHIELD BROKEN", "HORS DE L'ATMOSPHÈRE": "OUT OF THE ATMOSPHERE", "DÉBORDEMENT": "OVERFLOW", "DÉBORDEMENT !": "OVERFLOW!", "Plus d'énergie : attrape les ◆": "Out of energy: grab the ◆", "Partie trop courte pour un tableau": "Run too short for a painting", "Fichier enregistré": "File saved", "Vidéo en préparation…": "Video is being prepared…", "Résultat copié 🟦": "Result copied 🟦", "Égalité avec ton record !": "Tied with your best!", "Tu entends les murs ?": "Can you hear the walls?", "CYAN": "CYAN", "MAGENTA": "MAGENTA", "JAUNE": "YELLOW", "VIOLET": "PURPLE", "VERT": "GREEN", "ORANGE": "ORANGE", "cyan + cyan": "cyan + cyan", "magenta + magenta": "magenta + magenta", "jaune + jaune": "yellow + yellow", "cyan + magenta": "cyan + magenta", "cyan + jaune": "cyan + yellow", "magenta + jaune": "magenta + yellow", "BLITZ 30 s": "BLITZ 30 s", "ZEN": "ZEN", "HORIZONTAL": "HORIZONTAL", "CIBLE": "TARGET", "RECORD": "BEST", "Le jeu de base : monte le plus haut possible.": "The base game: climb as high as you can.", "30 secondes pour faire le plus gros score.": "30 seconds to get the biggest score.", "Énergie illimitée, le verre se brise. Pour se détendre.": "Unlimited energy, the glass shatters. To unwind.", "Tous les effets, même si ça ralentit": "All effects, even if it slows down", "Le plus fluide possible": "As smooth as possible", "Lumen": "Lumen", "Braise": "Ember", "Givre": "Frost", "Nova": "Nova", "Prisme": "Prism", "Néant": "Void", "Football": "Soccer", "Basket": "Basketball", "Foot US": "Football", "Poisson": "Fish", "Spermato": "Sperm", "Dino": "Dino", "Chien": "Dog", "Poussin": "Chick", "Tigre": "Tiger", "Père Noël": "Santa Claus", "Mère Noël": "Mrs. Claus", "Lutin": "Elf", "Éléphant": "Elephant", "Poing": "Fist", "Saturne": "Saturn", "Éclipse": "Eclipse", "Fragment": "Fragment", "Météore": "Meteor", "Aurum": "Aurum", "Électrique": "Electric", "Ultraviolet": "Ultraviolet", "Aurore": "Aurora", "Blanc pur": "Pure white", "Glacier": "Glacier", "Corail": "Coral", "Aube": "Dawn", "Sonar": "Sonar", "Abîme": "Abyss", "Spectral": "Spectral", "Maître": "Master", "Chap. 3": "Ch. 3", "Chap. 5": "Ch. 5", "Chap. 7": "Ch. 7", "Chap. 10": "Ch. 10", "Route 3": "Road 3", "Niv. 5": "Lv. 5", "Niv. 10": "Lv. 10", "Termine le chapitre 3": "Finish chapter 3", "Termine le chapitre 5": "Finish chapter 5", "Termine le chapitre 7": "Finish chapter 7", "Termine le chapitre 10": "Finish chapter 10", "Atteins le niveau 5": "Reach level 5", "Atteins le niveau 10": "Reach level 10", "Réunis 10 fragments": "Collect 10 fragments", "Réunis 20 fragments": "Collect 20 fragments", "Cadeau de l'étape 3 de la route des échos": "Step 3 gift on the echo road", "ABYSSE": "ABYSS", "AURORE": "AURORA", "ULTRAVIOLET": "ULTRAVIOLET", "GLACIER": "GLACIER", "PLASMA": "PLASMA", "Espace": "Space", "Terre": "Earth", "Mars": "Mars", "Lune": "Moon", "Océan": "Ocean", "Premiers échos": "First echoes", "Apprivoiser le noir": "Taming the dark", "Sans filet": "No safety net", "Collectionneur": "Collector", "Funambule": "Tightrope walker", "Maître de l'écho": "Echo master", "Premier frisson": "First thrill", "Virtuose": "Virtuoso", "Une minute dans le noir": "A minute in the dark", "Bout du spectre": "End of the spectrum", "Chauve-souris": "Bat", "Pluie de cristaux": "Crystal rain", "Sauvé de justesse": "Close call", "Arsenal": "Arsenal", "Alchimiste": "Alchemist", "Légende": "Legend", "Fidèle": "Loyal", "Vétéran": "Veteran", "Cartographe": "Cartographer", "Frôler un obstacle": "Graze an obstacle", "Combo de 10 frôlements": "10-graze combo", "Survivre 60 s": "Survive 60 s", "Atteindre PLASMA": "Reach PLASMA", "20 s sans envoyer d'onde": "20 s without sending a wave", "10 cristaux en une partie": "10 crystals in one run", "Bloquer un choc avec un bouclier": "Block a hit with a shield", "4 bonus différents en une partie": "4 different power-ups in one run", "5 mélanges en une partie": "5 mixes in one run", "Atteindre 2 000 points": "Reach 2,000 points", "Série de 7 jours": "7-day streak", "Atteindre le niveau 10": "Reach level 10", "Réunir 10 fragments": "Collect 10 fragments", "Joue le défi du jour": "Play the daily challenge", "Attrape 1 cristal rare": "Catch 1 rare crystal", "CADEAU ?": "GIFT?", "Étape terminée !": "Step complete!", "TU AS GAGNÉ !": "YOU WON!", "CLÉ MAGIQUE !": "MAGIC KEY!", "Tout est débloqué !": "Everything is unlocked!", "un cadeau mystère": "a mystery gift", "Chaque mission se réussit en une seule partie.": "Each mission must be completed in a single run.", "Des missions aléatoires prennent le relais.": "Random missions take over.", "Niveau": "Level", "Chapitres": "Chapters", "Série du défi du jour": "Daily challenge streak", "Fragments de carte sonore": "Sound map fragments", "Quête de la semaine": "Weekly quests", "Quêtes de la semaine": "Weekly quests", "Défis de la semaine": "Weekly challenges", "Chaque niveau donne des ◆": "Every level gives ◆", "✓ Récompense obtenue": "✓ Reward claimed", "Objectif atteint ! Bats ton record du jour.": "Goal reached! Beat your best of the day.", "Atteins ce score une fois pour gagner la récompense.": "Reach this score once to earn the reward.", "Fragments": "Fragments", "Succès": "Achievements", "Meilleur": "Best", "Essais": "Attempts", "Défi du jour joué aujourd'hui ✓": "Daily challenge played today ✓", "Joue le défi du jour pour faire grimper ta série (bonus max à 7 jours).": "Play the daily challenge to grow your streak (max bonus at 7 days).", "en attente": "waiting", "L'orbe file vers la droite : glisse en haut et en bas pour passer les pièges.": "The orb races to the right: swipe up and down to get past the traps.", "Missions": "Missions", "fais glisser ton doigt à gauche et à droite": "slide your finger left and right", "pour déplacer la boule": "to move the ball", "révèle les obstacles invisibles": "reveals the invisible obstacles", "(jeu au ralenti : essaie !)": "(slow motion: give it a try!)", "tape l'écran maintenant": "tap the screen now", "pour voir le mur": "to see the wall", "Tape l'écran pour voir les murs avant de les toucher": "Tap the screen to see the walls before you hit them", "TAPE !": "TAP!", "pour voir le mur devant toi": "to see the wall ahead", "Ramasse les ◆ pour recharger ton sonar": "Grab the ◆ to recharge your sonar", "Chaque quête réussie place un TURBO sur la carte de ta prochaine partie : 6 s de turbo où ta boule brise tout. Il apparaît loin dans la partie : il faut survivre pour l'attraper !": "Every completed quest puts a TURBO on the map of your next run: 6 s of nitro where your ball smashes everything. It shows up deep into the run: survive to grab it!", "cyan": "cyan", "magenta": "magenta", "jaune": "yellow", "TAPE POUR COMMENCER": "TAP TO START", "DANS L'ESPACE": "INTO SPACE", "ON CONTINUE !": "KEEP GOING!", "TEMPS !": "TIME!", "TEMPS ÉCOULÉ": "TIME'S UP", "Atmosphère": "Atmosphere"};
+const I18N_D = {"Compteur de fluidité": "Smoothness meter", "Disco": "Disco", "Talon": "High heel", "Accueil": "Home", "Chercher un pays…": "Search a country…", "Cristaux": "Crystals", "Décors": "Backdrops", "Défi du jour": "Daily challenge", "Fermer": "Close", "Jeux": "Games", "Jouer": "Play", "Mode de jeu": "Game mode", "Passer": "Skip", "Quêtes": "Quests", "Retour": "Back", "Roue cadeau": "Gift wheel", "Réglages": "Settings", "Skins": "Skins", "Son": "Sound", "Vibrations": "Haptics", "Vies": "Lives", "ECHO": "ECHO", "Auto": "Auto", "CADEAU MYSTÈRE !": "MYSTERY GIFT!", "CLASSIQUE": "CLASSIC", "COMBO": "COMBO", "CONTINUER ?": "CONTINUE?", "Copier": "Copy", "Drapeaux du monde": "World flags", "DÉFI": "CHALLENGE", "DÉFI DU JOUR": "DAILY CHALLENGE", "Défi": "Challenge", "ESSAIS": "ATTEMPTS", "Fond d'écran": "Background", "JEUX": "GAMES", "JOUER": "PLAY", "Les fonds se débloquent sur la route des échos.": "Backgrounds unlock along the echo road.", "L'orbe fonce vers la droite, glisse ton doigt en haut et en bas.": "The orb speeds to the right. Swipe up and down.", "Menu": "Menu", "Même niveau pour tout le monde aujourd'hui : mêmes murs, mêmes cristaux. Rejoue autant que tu veux.": "Same level for everyone today: same walls, same crystals. Play as many times as you like.", "MEILLEUR SCORE": "BEST SCORE", "NOUVEAU RECORD": "NEW RECORD", "OBJECTIF DU JOUR": "TODAY'S GOAL", "OBTENIR": "GET IT", "Onde sonar": "Sonar wave", "Orbe": "Orb", "PAUSE — TAP POUR REPRENDRE": "PAUSED — TAP TO RESUME", "PUISSANCE": "POWER", "Partager": "Share", "Partager le tableau": "Share the painting", "Partie": "Run", "Purement cosmétique. Les cristaux ◆ se ramassent en jeu et via les missions.": "Purely cosmetic. Crystals ◆ are collected in-game and through missions.", "QUÊTES": "QUESTS", "Qualité graphique": "Graphics quality", "ROUE": "WHEEL", "Record": "Best", "RÉGLAGES": "SETTINGS", "SKINS": "SKINS", "Super !": "Awesome!", "SÉRIE": "STREAK", "TAPE L'ÉCRAN POUR L'OUVRIR": "TAP THE SCREEN TO OPEN IT", "TAPE POUR JOUER": "TAP TO PLAY", "TOURNER": "SPIN", "AU HASARD": "RANDOM", "Ta partie en peinture": "Your run, painted", "Tableau": "Painting", "Tap pour rejouer": "Tap to play again", "Tape l'écran pour voir les obstacles": "Tap the screen to see the obstacles", "Tiens-le à l'horizontale, puis tape l'écran pour jouer.": "Hold it flat, then tap the screen to play.", "Tourne ton téléphone": "Rotate your phone", "Tu as des vies": "You have lives", "UTILISER LA VIE": "USE A LIFE", "Ultra": "Ultra", "Un tour gratuit toutes les 12 h": "One free spin every 12 h", "Vidéo": "Video", "Vidéo…": "Video…", "Vidéo ↓": "Video ↓", "points": "points", "Éco": "Eco", "Équipé": "Equipped", "Choisir": "Select", "Langue": "Language", "Français": "Français", "English": "English", "Glisse ton doigt pour lancer la roue : plus tu glisses vite, plus elle tourne !": "Swipe your finger to spin the wheel: the faster you swipe, the longer it spins!", "La roue tourne…": "The wheel is spinning…", "Glisse plus vite pour lancer la roue !": "Swipe faster to spin the wheel!", "ajoutés à tes cristaux": "added to your crystals", "Tu as déjà tous les skins : cristaux à la place !": "You already own every skin: crystals instead!", "Skin mystère": "Mystery skin", "SKIN": "SKIN", "← GLISSE →": "← SWIPE →", "fais glisser ton doigt à gauche et à droite pour déplacer la boule": "slide your finger left and right to move the ball", "TAPE L'ÉCRAN": "TAP THE SCREEN", "révèle les obstacles invisibles (jeu au ralenti : essaie !)": "reveals the invisible obstacles (game in slow motion: try it!)", "OBSTACLE DEVANT !": "OBSTACLE AHEAD!", "tape l'écran pour le voir": "tap the screen to see it", "ATTENTION !": "WATCH OUT!", "tape l'écran maintenant pour voir le mur": "tap the screen now to see the wall", "PARFAIT !": "PERFECT!", "passe par les espaces libres": "go through the open gaps", "FRÔLEMENT": "GRAZE", "CRISTAL": "CRYSTAL", "CRISTAL RARE": "RARE CRYSTAL", "CRISTAUX": "CRYSTALS", "BOUCLIER": "SHIELD", "RALENTI": "SLOW-MO", "AIMANT": "MAGNET", "ECHO LONG ×3": "LONG ECHO ×3", "PHARE": "BEACON", "FRAGMENT": "FRAGMENT", "TURBO": "TURBO", "CLÉ MAGIQUE": "MAGIC KEY", "VOYAGE DANS LE TEMPS": "TIME TRAVEL", "TURBO ! TU BRISES TOUT": "TURBO! YOU SMASH EVERYTHING", "BOUCLIER BRISÉ": "SHIELD BROKEN", "HORS DE L'ATMOSPHÈRE": "OUT OF THE ATMOSPHERE", "DÉBORDEMENT": "OVERFLOW", "DÉBORDEMENT !": "OVERFLOW!", "Plus d'énergie : attrape les ◆": "Out of energy: grab the ◆", "Partie trop courte pour un tableau": "Run too short for a painting", "Fichier enregistré": "File saved", "Vidéo en préparation…": "Video is being prepared…", "Résultat copié 🟦": "Result copied 🟦", "Égalité avec ton record !": "Tied with your best!", "Tu entends les murs ?": "Can you hear the walls?", "CYAN": "CYAN", "MAGENTA": "MAGENTA", "JAUNE": "YELLOW", "VIOLET": "PURPLE", "VERT": "GREEN", "ORANGE": "ORANGE", "cyan + cyan": "cyan + cyan", "magenta + magenta": "magenta + magenta", "jaune + jaune": "yellow + yellow", "cyan + magenta": "cyan + magenta", "cyan + jaune": "cyan + yellow", "magenta + jaune": "magenta + yellow", "BLITZ 30 s": "BLITZ 30 s", "ZEN": "ZEN", "HORIZONTAL": "HORIZONTAL", "CIBLE": "TARGET", "RECORD": "BEST", "Le jeu de base : monte le plus haut possible.": "The base game: climb as high as you can.", "30 secondes pour faire le plus gros score.": "30 seconds to get the biggest score.", "Énergie illimitée, le verre se brise. Pour se détendre.": "Unlimited energy, the glass shatters. To unwind.", "Tous les effets, même si ça ralentit": "All effects, even if it slows down", "Le plus fluide possible": "As smooth as possible", "Lumen": "Lumen", "Braise": "Ember", "Givre": "Frost", "Nova": "Nova", "Prisme": "Prism", "Néant": "Void", "Football": "Soccer", "Basket": "Basketball", "Foot US": "Football", "Poisson": "Fish", "Spermato": "Sperm", "Dino": "Dino", "Chien": "Dog", "Poussin": "Chick", "Tigre": "Tiger", "Père Noël": "Santa Claus", "Mère Noël": "Mrs. Claus", "Lutin": "Elf", "Éléphant": "Elephant", "Poing": "Fist", "Saturne": "Saturn", "Éclipse": "Eclipse", "Fragment": "Fragment", "Météore": "Meteor", "Aurum": "Aurum", "Électrique": "Electric", "Ultraviolet": "Ultraviolet", "Aurore": "Aurora", "Blanc pur": "Pure white", "Glacier": "Glacier", "Corail": "Coral", "Aube": "Dawn", "Sonar": "Sonar", "Abîme": "Abyss", "Spectral": "Spectral", "Maître": "Master", "Chap. 3": "Ch. 3", "Chap. 5": "Ch. 5", "Chap. 7": "Ch. 7", "Chap. 10": "Ch. 10", "Route 3": "Road 3", "Niv. 5": "Lv. 5", "Niv. 10": "Lv. 10", "Termine le chapitre 3": "Finish chapter 3", "Termine le chapitre 5": "Finish chapter 5", "Termine le chapitre 7": "Finish chapter 7", "Termine le chapitre 10": "Finish chapter 10", "Atteins le niveau 5": "Reach level 5", "Atteins le niveau 10": "Reach level 10", "Réunis 10 fragments": "Collect 10 fragments", "Réunis 20 fragments": "Collect 20 fragments", "Cadeau de l'étape 3 de la route des échos": "Step 3 gift on the echo road", "ABYSSE": "ABYSS", "AURORE": "AURORA", "ULTRAVIOLET": "ULTRAVIOLET", "GLACIER": "GLACIER", "PLASMA": "PLASMA", "Espace": "Space", "Terre": "Earth", "Mars": "Mars", "Lune": "Moon", "Océan": "Ocean", "Premiers échos": "First echoes", "Apprivoiser le noir": "Taming the dark", "Sans filet": "No safety net", "Collectionneur": "Collector", "Funambule": "Tightrope walker", "Maître de l'écho": "Echo master", "Premier frisson": "First thrill", "Virtuose": "Virtuoso", "Une minute dans le noir": "A minute in the dark", "Bout du spectre": "End of the spectrum", "Chauve-souris": "Bat", "Pluie de cristaux": "Crystal rain", "Sauvé de justesse": "Close call", "Arsenal": "Arsenal", "Alchimiste": "Alchemist", "Légende": "Legend", "Fidèle": "Loyal", "Vétéran": "Veteran", "Cartographe": "Cartographer", "Frôler un obstacle": "Graze an obstacle", "Combo de 10 frôlements": "10-graze combo", "Survivre 60 s": "Survive 60 s", "Atteindre PLASMA": "Reach PLASMA", "20 s sans envoyer d'onde": "20 s without sending a wave", "10 cristaux en une partie": "10 crystals in one run", "Bloquer un choc avec un bouclier": "Block a hit with a shield", "4 bonus différents en une partie": "4 different power-ups in one run", "5 mélanges en une partie": "5 mixes in one run", "Atteindre 2 000 points": "Reach 2,000 points", "Série de 7 jours": "7-day streak", "Atteindre le niveau 10": "Reach level 10", "Réunir 10 fragments": "Collect 10 fragments", "Joue le défi du jour": "Play the daily challenge", "Attrape 1 cristal rare": "Catch 1 rare crystal", "CADEAU ?": "GIFT?", "Étape terminée !": "Step complete!", "TU AS GAGNÉ !": "YOU WON!", "CLÉ MAGIQUE !": "MAGIC KEY!", "Tout est débloqué !": "Everything is unlocked!", "un cadeau mystère": "a mystery gift", "Chaque mission se réussit en une seule partie.": "Each mission must be completed in a single run.", "Des missions aléatoires prennent le relais.": "Random missions take over.", "Niveau": "Level", "Chapitres": "Chapters", "Série du défi du jour": "Daily challenge streak", "Fragments de carte sonore": "Sound map fragments", "Quête de la semaine": "Weekly quests", "Quêtes de la semaine": "Weekly quests", "Défis de la semaine": "Weekly challenges", "Chaque niveau donne des ◆": "Every level gives ◆", "✓ Récompense obtenue": "✓ Reward claimed", "Objectif atteint ! Bats ton record du jour.": "Goal reached! Beat your best of the day.", "Atteins ce score une fois pour gagner la récompense.": "Reach this score once to earn the reward.", "Fragments": "Fragments", "Succès": "Achievements", "Meilleur": "Best", "Essais": "Attempts", "Défi du jour joué aujourd'hui ✓": "Daily challenge played today ✓", "Joue le défi du jour pour faire grimper ta série (bonus max à 7 jours).": "Play the daily challenge to grow your streak (max bonus at 7 days).", "en attente": "waiting", "L'orbe file vers la droite : glisse en haut et en bas pour passer les pièges.": "The orb races to the right: swipe up and down to get past the traps.", "Missions": "Missions", "fais glisser ton doigt à gauche et à droite": "slide your finger left and right", "pour déplacer la boule": "to move the ball", "révèle les obstacles invisibles": "reveals the invisible obstacles", "(jeu au ralenti : essaie !)": "(slow motion: give it a try!)", "tape l'écran maintenant": "tap the screen now", "pour voir le mur": "to see the wall", "Tape l'écran pour voir les murs avant de les toucher": "Tap the screen to see the walls before you hit them", "TAPE !": "TAP!", "pour voir le mur devant toi": "to see the wall ahead", "Ramasse les ◆ pour recharger ton sonar": "Grab the ◆ to recharge your sonar", "Chaque quête réussie place un TURBO sur la carte de ta prochaine partie : 6 s de turbo où ta boule brise tout. Il apparaît loin dans la partie : il faut survivre pour l'attraper !": "Every completed quest puts a TURBO on the map of your next run: 6 s of nitro where your ball smashes everything. It shows up deep into the run: survive to grab it!", "cyan": "cyan", "magenta": "magenta", "jaune": "yellow", "TAPE POUR COMMENCER": "TAP TO START", "DANS L'ESPACE": "INTO SPACE", "ON CONTINUE !": "KEEP GOING!", "TEMPS !": "TIME!", "TEMPS ÉCOULÉ": "TIME'S UP", "Atmosphère": "Atmosphere"};
 const I18N_R = [
   [/^skin « (.+) »$/, (m, T) => `“${T(m[1])}” skin`],
   [/^Décor (.+)$/, (m, T) => `${T(m[1])} backdrop`],
@@ -2222,6 +2224,27 @@ const IS_MOBILE = matchMedia('(pointer: coarse)').matches;
 // Téléphone faible : peu de mémoire (Android l'indique) ou peu de cœurs → qualité réduite d'office, pas de vidéo en mémoire
 const WEAK = (() => { try { const m = navigator.deviceMemory, c = navigator.hardwareConcurrency || 8; return (m != null && m <= 3) || c <= 4 || /[?&]weak/.test(location.search); } catch (e) { return false; } })();
 const TIERS_WEAK = TIERS.map(t => Object.assign({}, t, { dpr: Math.min(t.dpr, 1.5), video: false, bloom: Math.min(t.bloom, 0.3), flares: false }));
+// Compteur de fluidité (réglages) : images/s, pire image, nombre de gels de la partie, qualité choisie.
+// Sert à mesurer sur un vrai téléphone ; mis à jour 2 fois par seconde seulement.
+const FpsBox = {
+  el: null, t: 0, n: 0, worst: 0, gels: 0, lastState: '',
+  show() {
+    if (!this.el) { this.el = document.createElement('div'); this.el.id = 'fpsBox'; document.body.appendChild(this.el); }
+    this.el.style.display = save.fps ? 'block' : 'none';
+  },
+  tick(dt) {
+    if (!save.fps) return;
+    if (!this.el) this.show();
+    if (state === 'play' && this.lastState !== 'play') this.gels = 0;   // nouvelle partie
+    this.lastState = state;
+    this.t += dt; this.n++; if (dt > this.worst) this.worst = dt; if (state === 'play' && dt > 0.05) this.gels++;
+    if (this.t < 0.5) return;
+    const fps = Math.round(this.n / this.t), cap = Math.round(PACE.hz / PACE.div);
+    this.el.textContent = `${fps}/${cap} fps · ${Q.fx.name}\npire ${Math.round(this.worst * 1000)} ms · gels ${this.gels}` + (Bench.ms != null ? `\ntest ${Math.round(Bench.ms)} ms · ${PACE.hz} Hz` : '');
+    this.el.style.color = fps >= cap * 0.9 ? '#7dffb0' : fps >= cap * 0.7 ? '#ffd36a' : '#ff6b7a';
+    this.t = 0; this.n = 0; this.worst = 0;
+  },
+};
 const Q = {
   mode: save.quality || 'auto',
   tier: 0, acc: 0, n: 0, cool: 2, good: 0, ceiling: 0,
@@ -2232,21 +2255,41 @@ const Q = {
   label() { return this.mode === 'auto' ? `AUTO·${this.fx.name}${Bench.ms != null ? ' · ' + Math.round(Bench.ms) + ' ms' : ''}` : this.mode === 'high' ? 'ULTRA' : 'ECO'; },
   cycle() { this.mode = { auto: 'high', high: 'low', low: 'auto' }[this.mode]; save.quality = this.mode; if (this.mode === 'auto') delete save.autoTier; this.init(); this.cool = 2; persist(); resize(); },
   set(t) { if (t === this.tier) return; this.tier = t; this.cool = 2; if (this.mode === 'auto') { save.autoTier = t; persist(); } resize(); },
+  // Règle d'or : la qualité ne change JAMAIS pendant une partie (chaque changement refait l'image de zéro = un gel).
+  // Pendant la partie on mesure ; la décision s'applique à la fin, dans le menu, là où un court gel ne se voit pas.
+  // Seules exceptions (sans aucun gel) : passer à une cadence régulière plus basse (45 ou 30 images/s).
+  run: { t: 0, n: 0, slow: 0 }, emerg: 0, emDone: false,
   track(dt) {
+    FpsBox.tick(dt);
     if (dt > 0.25) { this.acc = 0; this.n = 0; return; }       // onglet en pause : on ignore
+    const cap = PACE.hz / PACE.div, playing = state === 'play';
+    if (playing) { const r = this.run; r.t += dt; r.n++; if (dt > 1.6 / cap) r.slow++; }
     this.acc += dt; this.n++;
-    if (this.acc < 0.5) return;   // mesure toutes les 0,5 s : une rafale qui fait ramer est corrigée vite
+    if (this.acc < (playing ? 0.5 : 1)) return;
     const fps = this.n / this.acc; this.acc = 0; this.n = 0;
     if (this.cool > 0) { this.cool--; return; }
     if (this.mode !== 'auto') return;
-    const cap = PACE.hz / PACE.div;   // cadence visée sur cet écran
-    if (fps < cap * 0.85 && PACE.hz === 90 && PACE.div === 1) { PACE.div = 2; this.cool = 2; this.good = 0; }   // écran 90 Hz qui ne tient pas 90 : 45 images/s régulières, effets conservés
-    else if (fps < cap * 0.75 && this.tier >= TIERS.length - 1 && cap > 31) {   // déjà au plus léger et toujours trop lent : 30 images/s parfaitement régulières (plus agréable qu'une cadence en dents de scie)
-      PACE.div = Math.max(PACE.div + 1, Math.round(PACE.hz / 30)); this.cool = 2; this.good = 0; save.pace30 = 1; persist();
+    if (fps < cap * 0.85 && PACE.hz === 90 && PACE.div === 1) { PACE.div = 2; this.cool = 2; return; }   // écran 90 Hz : 45 images/s régulières
+    if (fps < cap * 0.75 && this.tier >= TIERS.length - 1 && cap > 31) {   // déjà au plus léger : 30 images/s régulières
+      PACE.div = Math.max(PACE.div + 1, Math.round(PACE.hz / 30)); this.cool = 2; save.pace30 = 1; persist(); return;
     }
-    else if (fps < cap * 0.85 && this.tier < TIERS.length - 1) { const t = Math.min(TIERS.length - 1, this.tier + (fps < cap * 0.63 ? 2 : 1)); this.ceiling = t; this.good = 0; this.set(t); }   // gros ralentissement : on descend de 2 crans d'un coup
-    else if (fps > cap * 0.96 && this.tier > this.ceiling) { if (++this.good >= 30) { this.good = 0; this.set(this.tier - 1); } }   // 15 s parfaites avant de remonter
-    else this.good = 0;
+    if (playing) {
+      // la partie rame 1 s de suite : UNE seule bascule, directement vers une qualité sûre (un seul petit gel, puis plus rien)
+      const last = TIERS.length - 1;
+      if (!this.emDone && this.tier < last && fps < cap * 0.8) {
+        if (++this.emerg >= 2) { this.emDone = true; const t = fps < cap * 0.63 ? last : Math.min(last, this.tier + 2); this.ceiling = Math.max(this.ceiling, t); this.set(t); }
+      } else this.emerg = 0;
+      return;
+    }
+    // hors partie : on applique le bilan de la dernière partie
+    const r = this.run;
+    if (r.n > 120) {
+      const rf = r.n / r.t, slowK = r.slow / r.n; this.run = { t: 0, n: 0, slow: 0 }; this.emDone = false; this.emerg = 0;
+      if ((rf < cap * 0.85 || slowK > 0.08) && this.tier < TIERS.length - 1) { const t = Math.min(TIERS.length - 1, this.tier + (rf < cap * 0.63 ? 2 : 1)); this.ceiling = Math.max(this.ceiling, t); this.good = 0; this.set(t); return; }
+      if (rf > cap * 0.96 && slowK < 0.01 && this.tier > this.ceiling) { if (++this.good >= 2) { this.good = 0; this.set(this.tier - 1); } }   // 2 parties parfaites avant de remonter
+      return;
+    }
+    if (fps < cap * 0.6 && this.tier < TIERS.length - 1) { const t = this.tier + 1; this.ceiling = Math.max(this.ceiling, t); this.set(t); }   // menu qui rame fort
   },
 };
 Q.init();
@@ -2295,7 +2338,7 @@ const Bench = {
     Bench.ms = ms; Q.ceiling = t; Q.cool = 2; Q.good = 0;
     // Le test mesure une scène calme ; une rafale (ondes, frôlements, fumée colorée) coûte 2 à 3 fois plus.
     // Sur téléphone on démarre donc un cran en dessous : le jeu remonte tout seul s'il tient 60 images/s pendant 15 s.
-    if (IS_MOBILE) t = Math.min(TIERS.length - 1, t + 1);
+    if (IS_MOBILE) t = Math.min(TIERS.length - 1, t + 1);   // Q.ceiling garde le verdict brut : remontée possible entre deux parties
     if (t !== Q.tier) Q.set(t); else { save.autoTier = t; persist(); }
     if (t === TIERS.length - 1 && save.pace30 && ms > BENCH_MS[BENCH_MS.length - 1] * 1.6) PACE.force30 = true;   // téléphone très modeste déjà vu : cadence 30 dès le départ
     else if (t < TIERS.length - 1) delete save.pace30;
@@ -2305,18 +2348,25 @@ let NOW = 0, FRAME = 0, LOFX = false;
 /* Petits points (particules, étoiles, poussière) dessinés en groupe : un seul tracé par couleur et niveau d'opacité,
    au lieu d'un ordre de dessin par point. Sur un petit téléphone, c'est le nombre d'ordres qui coûte, pas leur taille. */
 const DotBatch = {
-  g: new Map(), L: 6,
+  L: 6, cols: new Map(), used: [],
   add(rgb, a, x, y, r) {
     const q = Math.round(Math.min(1, a) * this.L); if (q <= 0) return;
-    const k = rgb + '|' + q; let arr = this.g.get(k); if (!arr) { arr = []; this.g.set(k, arr); }
-    arr.push(x - r, y - r, r * 2);
+    let c = this.cols.get(rgb);
+    if (!c) { c = { rgb, lv: Array.from({ length: this.L + 1 }, () => []), on: false }; this.cols.set(rgb, c); }
+    if (!c.on) { c.on = true; this.used.push(c); }
+    c.lv[q].push(x - r, y - r, r * 2);
   },
-  flush(c) {
-    for (const [k, arr] of this.g) {
-      if (!arr.length) continue;
-      const i = k.lastIndexOf('|'); c.fillStyle = `rgba(${k.slice(0, i)},${(k.slice(i + 1) / this.L).toFixed(3)})`;
-      c.beginPath(); for (let j = 0; j < arr.length; j += 3) c.rect(arr[j], arr[j + 1], arr[j + 2], arr[j + 2]); c.fill(); arr.length = 0;
+  flush(cx) {
+    for (const c of this.used) {
+      c.on = false;
+      for (let q = 1; q <= this.L; q++) {
+        const arr = c.lv[q]; if (!arr.length) continue;
+        cx.fillStyle = `rgba(${c.rgb},${(q / this.L).toFixed(3)})`;
+        cx.beginPath(); for (let j = 0; j < arr.length; j += 3) cx.rect(arr[j], arr[j + 1], arr[j + 2], arr[j + 2]); cx.fill(); arr.length = 0;
+      }
     }
+    this.used.length = 0;
+    if (this.cols.size > 48) this.cols.clear();   // couleurs du prisme : on évite d'en accumuler
   },
 };   // LOFX : téléphone modeste, effets de dessin simplifiés
 // Copie demi-résolution du canvas, faite au plus une fois par image (bien moins cher que recopier le canvas sur lui-même)
@@ -2356,36 +2406,39 @@ const FullCache = {
     ctx.globalAlpha = 1; ctx.setTransform(S, 0, 0, S, 0, 0);
   },
 };
-const BG_C = FullCache.make(false), VIG_C = FullCache.make(true), EDGE_C = [FullCache.make(true), FullCache.make(true)];
+const VIG_C = FullCache.make(true);
+// Fond : dégradé vertical → une colonne de 1 pixel de large suffit, étirée sur l'écran (recalcul quasi gratuit)
+const BG_COL = { c: document.createElement('canvas'), x: null, key: null };
 function drawBgCached() {
-  const e = BG_C; FullCache.fit(e);
-  if (e.key !== bgKey && (e.key === null || FRAME - e.last >= 4)) {   // fondu de palette : recalcul au plus 1 image sur 4 (invisible)
-    e.key = bgKey; e.last = FRAME; const x = e.x; x.setTransform(S, 0, 0, S, 0, 0);
-    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgb(${bgCols[0]})`); g.addColorStop(0.5, `rgb(${bgCols[1]})`); g.addColorStop(1, `rgb(${bgCols[2]})`);
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const e = BG_COL, h = cvs.height;
+  if (e.c.height !== h || !e.x) { e.c.width = 1; e.c.height = h; e.x = e.c.getContext('2d', { alpha: false }); e.key = null; }
+  if (e.key !== bgKey) {
+    e.key = bgKey; const g = e.x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, `rgb(${bgCols[0]})`); g.addColorStop(0.5, `rgb(${bgCols[1]})`); g.addColorStop(1, `rgb(${bgCols[2]})`);
+    e.x.fillStyle = g; e.x.fillRect(0, 0, 1, h);
   }
-  FullCache.blit(e, 1);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(e.c, 0, 0, 1, h, 0, 0, cvs.width, h); ctx.setTransform(S, 0, 0, S, 0, 0);
 }
+// Vignette : calculée une seule fois (chargement / changement de taille) ; seule son intensité varie ensuite
 function drawVignetteCached(vI, alpha) {
-  const e = VIG_C, q = Math.round(vI * 4) / 4; FullCache.fit(e);   // 5 tailles de vignette selon la vitesse
-  if (e.key !== q && (e.key === null || FRAME - e.last >= 30)) {
-    e.key = q; e.last = FRAME; const x = e.x;
+  const e = VIG_C; FullCache.fit(e);
+  if (e.key === null) {
+    e.key = 1; const x = e.x;
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, e.c.width, e.c.height); x.setTransform(S, 0, 0, S, 0, 0);
-    const g = x.createRadialGradient(W / 2, H * 0.55, H * (0.24 - 0.08 * q), W / 2, H * 0.55, H * (0.85 - 0.12 * q));
+    const g = x.createRadialGradient(W / 2, H * 0.55, H * 0.2, W / 2, H * 0.55, H * 0.79);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   }
   FullCache.blit(e, clamp(alpha, 0, 1));
 }
+// Lueur colorée des bords : sa couleur change sans arrêt (prisme des combos) → deux bandes dégradées en haut et en bas,
+// là où l'ancien halo circulaire était visible ; aucun calcul plein écran.
 function drawEdgeCached(rgb, alpha) {
-  let e = EDGE_C.find(c => c.key === rgb && c.x && c.c.width === cvs.width && c.c.height === cvs.height);
-  if (!e) {
-    e = EDGE_C[0].last <= EDGE_C[1].last ? EDGE_C[0] : EDGE_C[1]; FullCache.fit(e); e.key = rgb; const x = e.x;
-    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, e.c.width, e.c.height); x.setTransform(S, 0, 0, S, 0, 0);
-    const g = x.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.72);
-    g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${rgb},1)`); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  }
-  e.last = FRAME;
-  ctx.globalCompositeOperation = 'lighter'; FullCache.blit(e, clamp(alpha, 0, 1)); ctx.globalCompositeOperation = 'source-over';
+  const a = clamp(alpha, 0, 1), h = H * 0.24; if (a < 0.01) return;
+  const top = `rgba(${rgb},${(a * 0.55).toFixed(3)})`, none = `rgba(${rgb},0)`;
+  ctx.globalCompositeOperation = 'lighter';
+  let g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, top); g.addColorStop(1, none); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h);
+  g = ctx.createLinearGradient(0, H, 0, H - h); g.addColorStop(0, top); g.addColorStop(1, none); ctx.fillStyle = g; ctx.fillRect(0, H - h, W, h);
+  ctx.globalCompositeOperation = 'source-over';
 }
 const safeProbe = document.createElement('div');
 safeProbe.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);pointer-events:none;visibility:hidden';
@@ -2416,7 +2469,7 @@ function resize() {
   const top = (vh - ch) / 2;
   safeTop = SIDE ? 8 : Math.max(0, safeProbe.offsetHeight - top) * (W / cw);
   bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-  bgGrad.addColorStop(0, '#140a2e'); bgGrad.addColorStop(0.5, '#080a1d'); bgGrad.addColorStop(1, '#03040b'); bgKey = 'init' + W + 'x' + H; bgCols = ['20,10,46', '8,10,29', '3,4,11']; BG_C.key = null;
+  bgGrad.addColorStop(0, '#140a2e'); bgGrad.addColorStop(0.5, '#080a1d'); bgGrad.addColorStop(1, '#03040b'); bgKey = 'init' + W + 'x' + H; bgCols = ['20,10,46', '8,10,29', '3,4,11']; BG_COL.key = null; VIG_C.key = null;
   vignette = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.22, W / 2, H * 0.55, H * 0.85);
   vignette.addColorStop(0, 'rgba(0,0,0,0)'); vignette.addColorStop(1, 'rgba(0,0,0,0.6)');
   layoutHud(cw, ch, (vw - cw) / 2, top);
@@ -5110,6 +5163,7 @@ function renderSettings() {
   }
   $('btnMute').classList.toggle('on', !save.mute);
   $('btnVib').classList.toggle('on', save.vib !== false);
+  $('btnFps').classList.toggle('on', !!save.fps);
   for (const b of $('segQ').children) b.classList.toggle('on', b.dataset.q === Q.mode);
   for (const b of $('segL').children) b.classList.toggle('on', b.dataset.l === LANG);
   $('qInfo').textContent = Q.mode === 'auto' ? `Ajustée selon ton téléphone (actuellement : ${Q.fx.name})` : Q.mode === 'high' ? 'Tous les effets, même si ça ralentit' : 'Le plus fluide possible';
@@ -5252,6 +5306,7 @@ $('btnQBack').addEventListener('click', () => { AudioSys.click(); state = 'menu'
 $('btnBack').addEventListener('click', () => { AudioSys.click(); state = 'menu'; showScreen('menu'); });
 for (const b of $('segL').children) b.addEventListener('click', () => { if (b.dataset.l !== LANG) setLang(b.dataset.l); });
 for (const b of $('segQ').children) b.addEventListener('click', () => { Q.mode = b.dataset.q; save.quality = Q.mode; if (Q.mode === 'auto') delete save.autoTier; Q.init(); Q.cool = 2; persist(); resize(); AudioSys.init(); AudioSys.click(); renderSettings(); });
+$('btnFps').addEventListener('click', () => { save.fps = !save.fps; persist(); FpsBox.show(); renderSettings(); AudioSys.init(); AudioSys.click(); });
 $('btnVib').addEventListener('click', () => { save.vib = save.vib === false; persist(); renderSettings(); vibrate(20); AudioSys.init(); AudioSys.click(); });
 $('btnSettings').addEventListener('click', e => { e.stopPropagation(); AudioSys.init(); AudioSys.click(); state = 'settings'; renderSettings(); showScreen('settings'); });
 $('btnSBack').addEventListener('click', () => { AudioSys.click(); state = 'menu'; showScreen('menu'); });
