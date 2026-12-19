@@ -1939,14 +1939,18 @@ const AudioSys = {
   sleep() {
     const c = this.ctx; if (!c || this._asleep) return; this._asleep = true;
     try { if (this.nitroStop) { this.nitroStop(); this.nitroStop = null; } } catch (e) {}
-    try { this.master.gain.cancelScheduledValues(0); this.master.gain.value = 0; } catch (e) {}
+    try { this.master.gain.cancelScheduledValues(0); this.master.gain.setTargetAtTime(0, c.currentTime, 0.004); } catch (e) {}   // fondu de quelques ms : pas de claquement
     try { this.comp.disconnect(); } catch (e) {}                    // silence instantané, aucun son coincé
+    // iPhone : la session « lecture » garde la sortie audio ouverte en arrière-plan ; si la page est gelée pendant
+    // qu'elle joue, iOS répète le dernier fragment en boucle (« zzz »). On la relâche en partant.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
     try { this._el && this._el.pause(); } catch (e) {}
     try { if (c.state === 'running') c.suspend(); } catch (e) {}
     try { Rec.list.forEach(r => { if (r.mr.state === 'recording') r.mr.pause(); }); } catch (e) {}
   },
   wake() {
     const c = this.ctx; if (!c || !this._asleep) return; this._asleep = false;
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
     try { this.comp.connect(c.destination); if (this.dest) this.comp.connect(this.dest); } catch (e) {}
     try { this._el && this._el.play().catch(() => {}); } catch (e) {}
     try { Rec.list.forEach(r => { if (r.mr.state === 'paused') r.mr.resume(); }); } catch (e) {}
@@ -5597,6 +5601,9 @@ document.addEventListener('visibilitychange', () => {
   else { AudioSys.wake(); lastFrame = performance.now(); }
 });
 window.addEventListener('pagehide', () => AudioSys.sleep());
+// perte du focus (changement d'appli, centre de contrôle) : arrive avant que la page soit gelée → le son est coupé à temps
+window.addEventListener('blur', () => { AudioSys.sleep(); if (state === 'play') state = 'paused'; });
+window.addEventListener('focus', () => { if (!document.hidden) { AudioSys.wake(); lastFrame = performance.now(); } });
 window.addEventListener('pageshow', () => { if (!document.hidden) AudioSys.wake(); });
 document.addEventListener('freeze', () => AudioSys.sleep());
 document.addEventListener('resume', () => { if (!document.hidden) AudioSys.wake(); });
