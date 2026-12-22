@@ -238,6 +238,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff
 #hTuto{left:0;right:0;top:calc(var(--u) * (var(--py) + 46) * 1px);text-align:center;display:flex;flex-direction:column;gap:calc(var(--u) * 6px)}
 #hTuto b{font-weight:800;font-size:calc(var(--u) * 20px);color:rgb(var(--w));text-shadow:0 0 14px rgb(var(--w));animation:blink 1s ease-in-out infinite}
 #hTuto.danger b{color:#ff5a6e;text-shadow:0 0 14px #ff5a6e}
+#hTuto.energy{top:calc(var(--u) * (var(--top) + 84) * 1px)}
+#hTuto.energy b{color:rgb(var(--w));text-shadow:0 0 14px rgb(var(--w))}
+#hTuto .tArrow{display:block;width:0;height:0;margin:0 auto calc(var(--u) * 2px);border:calc(var(--u) * 8px) solid transparent;border-bottom:calc(var(--u) * 11px) solid rgb(var(--w));border-top:0;filter:drop-shadow(0 0 6px rgb(var(--w)));animation:tUp .8s ease-in-out infinite alternate}
+@keyframes tUp{to{transform:translateY(calc(var(--u) * -5px))}}
 #hTuto.ok b{color:#6dff9a;text-shadow:0 0 14px #6dff9a;animation:none}
 #hTuto span{font-size:calc(var(--u) * 13px);color:rgba(255,255,255,.85);line-height:1.4}
 #hPause{inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,4,13,.6);color:rgb(var(--w));font-weight:600;font-size:calc(var(--u) * 16px);letter-spacing:.1em}
@@ -300,6 +304,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff
 .seg button{flex:1;border:0;background:none;color:rgba(255,255,255,.7);font-family:var(--font);font-size:14px;font-weight:600;padding:9px 0;border-radius:9px;cursor:pointer;transition:background .2s,color .2s}
 .seg button.on{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 
+.noblur #hScore,.noblur #hToast,.noblur .feedline{filter:none!important;text-shadow:none!important}
 .lite *{filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* Flou d'arrière-plan : le plus coûteux des effets CSS sur Android, quasi invisible sur un fond sombre → coupé sur téléphone */
 .noblur *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -525,6 +530,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff
   background:radial-gradient(circle at 50% 45%,rgba(120,60,200,.35),rgba(3,2,10,.94) 60%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   opacity:0;visibility:hidden;transition:opacity .25s;pointer-events:auto}
 .gpop.show{opacity:1;visibility:visible}
+/* Écrans et fenêtres cachés : leurs animations en boucle (logo, reflets, cadeau, cœur…) sont mises en pause.
+   Sinon le téléphone recalcule leur style à chaque image pendant toute la partie, pour rien. */
+.screen:not(.show) *,.screen:not(.show) *::before,.screen:not(.show) *::after,.gpop:not(.show) *,.gpop:not(.show) *::before,.gpop:not(.show) *::after{animation-play-state:paused!important}
 .gp-x{position:absolute;right:20px;top:calc(env(safe-area-inset-top,0px) + 16px);width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:18px;cursor:pointer}
 .gp-title{font-size:26px;font-weight:800;letter-spacing:.14em;text-shadow:0 0 18px rgba(190,120,255,.9)}
 .gp-stage{position:relative;width:220px;height:220px;display:flex;align-items:center;justify-content:center}
@@ -997,7 +1005,7 @@ const LOCALE = LANG === 'fr' ? 'fr-FR' : 'en-US';
 const DEC = () => LANG === 'fr' ? ',' : '.';
 function setLang(l) { try { localStorage.setItem('echo_lang_v2', l); } catch (e) {} location.reload(); }
 document.documentElement.lang = LANG;
-const I18N_D = {"Compteur de fluidité": "Smoothness meter", "Disco": "Disco", "Talon": "High heel", "Accueil": "Home", "Chercher un pays…": "Search a country…", "Cristaux": "Crystals", "Décors": "Backdrops", "Défi du jour": "Daily challenge", "Fermer": "Close", "Jeux": "Games", "Jouer": "Play", "Mode de jeu": "Game mode", "Passer": "Skip", "Quêtes": "Quests", "Retour": "Back", "Roue cadeau": "Gift wheel", "Réglages": "Settings", "Skins": "Skins", "Son": "Sound", "Vibrations": "Haptics", "Vies": "Lives", "ECHO": "ECHO", "Auto": "Auto", "CADEAU MYSTÈRE !": "MYSTERY GIFT!", "CLASSIQUE": "CLASSIC", "COMBO": "COMBO", "CONTINUER ?": "CONTINUE?", "Copier": "Copy", "Drapeaux du monde": "World flags", "DÉFI": "CHALLENGE", "DÉFI DU JOUR": "DAILY CHALLENGE", "Défi": "Challenge", "ESSAIS": "ATTEMPTS", "Fond d'écran": "Background", "JEUX": "GAMES", "JOUER": "PLAY", "Les fonds se débloquent sur la route des échos.": "Backgrounds unlock along the echo road.", "L'orbe fonce vers la droite, glisse ton doigt en haut et en bas.": "The orb speeds to the right. Swipe up and down.", "Menu": "Menu", "Même niveau pour tout le monde aujourd'hui : mêmes murs, mêmes cristaux. Rejoue autant que tu veux.": "Same level for everyone today: same walls, same crystals. Play as many times as you like.", "MEILLEUR SCORE": "BEST SCORE", "NOUVEAU RECORD": "NEW RECORD", "OBJECTIF DU JOUR": "TODAY'S GOAL", "OBTENIR": "GET IT", "Onde sonar": "Sonar wave", "Orbe": "Orb", "PAUSE — TAP POUR REPRENDRE": "PAUSED — TAP TO RESUME", "PUISSANCE": "POWER", "Partager": "Share", "Partager le tableau": "Share the painting", "Partie": "Run", "Purement cosmétique. Les cristaux ◆ se ramassent en jeu et via les missions.": "Purely cosmetic. Crystals ◆ are collected in-game and through missions.", "QUÊTES": "QUESTS", "Qualité graphique": "Graphics quality", "ROUE": "WHEEL", "Record": "Best", "RÉGLAGES": "SETTINGS", "SKINS": "SKINS", "Super !": "Awesome!", "SÉRIE": "STREAK", "TAPE L'ÉCRAN POUR L'OUVRIR": "TAP THE SCREEN TO OPEN IT", "TAPE POUR JOUER": "TAP TO PLAY", "TOURNER": "SPIN", "AU HASARD": "RANDOM", "Ta partie en peinture": "Your run, painted", "Tableau": "Painting", "Tap pour rejouer": "Tap to play again", "Tape l'écran pour voir les obstacles": "Tap the screen to see the obstacles", "Tiens-le à l'horizontale, puis tape l'écran pour jouer.": "Hold it flat, then tap the screen to play.", "Tourne ton téléphone": "Rotate your phone", "Tu as des vies": "You have lives", "UTILISER LA VIE": "USE A LIFE", "Ultra": "Ultra", "Un tour gratuit toutes les 12 h": "One free spin every 12 h", "Vidéo": "Video", "Vidéo…": "Video…", "Vidéo ↓": "Video ↓", "points": "points", "Éco": "Eco", "Équipé": "Equipped", "Choisir": "Select", "Langue": "Language", "Français": "Français", "English": "English", "Glisse ton doigt pour lancer la roue : plus tu glisses vite, plus elle tourne !": "Swipe your finger to spin the wheel: the faster you swipe, the longer it spins!", "La roue tourne…": "The wheel is spinning…", "Glisse plus vite pour lancer la roue !": "Swipe faster to spin the wheel!", "ajoutés à tes cristaux": "added to your crystals", "Tu as déjà tous les skins : cristaux à la place !": "You already own every skin: crystals instead!", "Skin mystère": "Mystery skin", "SKIN": "SKIN", "← GLISSE →": "← SWIPE →", "fais glisser ton doigt à gauche et à droite pour déplacer la boule": "slide your finger left and right to move the ball", "TAPE L'ÉCRAN": "TAP THE SCREEN", "révèle les obstacles invisibles (jeu au ralenti : essaie !)": "reveals the invisible obstacles (game in slow motion: try it!)", "OBSTACLE DEVANT !": "OBSTACLE AHEAD!", "tape l'écran pour le voir": "tap the screen to see it", "ATTENTION !": "WATCH OUT!", "tape l'écran maintenant pour voir le mur": "tap the screen now to see the wall", "PARFAIT !": "PERFECT!", "passe par les espaces libres": "go through the open gaps", "FRÔLEMENT": "GRAZE", "CRISTAL": "CRYSTAL", "CRISTAL RARE": "RARE CRYSTAL", "CRISTAUX": "CRYSTALS", "BOUCLIER": "SHIELD", "RALENTI": "SLOW-MO", "AIMANT": "MAGNET", "ECHO LONG ×3": "LONG ECHO ×3", "PHARE": "BEACON", "FRAGMENT": "FRAGMENT", "TURBO": "TURBO", "CLÉ MAGIQUE": "MAGIC KEY", "VOYAGE DANS LE TEMPS": "TIME TRAVEL", "TURBO ! TU BRISES TOUT": "TURBO! YOU SMASH EVERYTHING", "BOUCLIER BRISÉ": "SHIELD BROKEN", "HORS DE L'ATMOSPHÈRE": "OUT OF THE ATMOSPHERE", "DÉBORDEMENT": "OVERFLOW", "DÉBORDEMENT !": "OVERFLOW!", "Plus d'énergie : attrape les ◆": "Out of energy: grab the ◆", "Partie trop courte pour un tableau": "Run too short for a painting", "Fichier enregistré": "File saved", "Vidéo en préparation…": "Video is being prepared…", "Résultat copié 🟦": "Result copied 🟦", "Égalité avec ton record !": "Tied with your best!", "Tu entends les murs ?": "Can you hear the walls?", "CYAN": "CYAN", "MAGENTA": "MAGENTA", "JAUNE": "YELLOW", "VIOLET": "PURPLE", "VERT": "GREEN", "ORANGE": "ORANGE", "cyan + cyan": "cyan + cyan", "magenta + magenta": "magenta + magenta", "jaune + jaune": "yellow + yellow", "cyan + magenta": "cyan + magenta", "cyan + jaune": "cyan + yellow", "magenta + jaune": "magenta + yellow", "BLITZ 30 s": "BLITZ 30 s", "ZEN": "ZEN", "HORIZONTAL": "HORIZONTAL", "CIBLE": "TARGET", "RECORD": "BEST", "Le jeu de base : monte le plus haut possible.": "The base game: climb as high as you can.", "30 secondes pour faire le plus gros score.": "30 seconds to get the biggest score.", "Énergie illimitée, le verre se brise. Pour se détendre.": "Unlimited energy, the glass shatters. To unwind.", "Tous les effets, même si ça ralentit": "All effects, even if it slows down", "Le plus fluide possible": "As smooth as possible", "Lumen": "Lumen", "Braise": "Ember", "Givre": "Frost", "Nova": "Nova", "Prisme": "Prism", "Néant": "Void", "Football": "Soccer", "Basket": "Basketball", "Foot US": "Football", "Poisson": "Fish", "Spermato": "Sperm", "Dino": "Dino", "Chien": "Dog", "Poussin": "Chick", "Tigre": "Tiger", "Père Noël": "Santa Claus", "Mère Noël": "Mrs. Claus", "Lutin": "Elf", "Éléphant": "Elephant", "Poing": "Fist", "Saturne": "Saturn", "Éclipse": "Eclipse", "Fragment": "Fragment", "Météore": "Meteor", "Aurum": "Aurum", "Électrique": "Electric", "Ultraviolet": "Ultraviolet", "Aurore": "Aurora", "Blanc pur": "Pure white", "Glacier": "Glacier", "Corail": "Coral", "Aube": "Dawn", "Sonar": "Sonar", "Abîme": "Abyss", "Spectral": "Spectral", "Maître": "Master", "Chap. 3": "Ch. 3", "Chap. 5": "Ch. 5", "Chap. 7": "Ch. 7", "Chap. 10": "Ch. 10", "Route 3": "Road 3", "Niv. 5": "Lv. 5", "Niv. 10": "Lv. 10", "Termine le chapitre 3": "Finish chapter 3", "Termine le chapitre 5": "Finish chapter 5", "Termine le chapitre 7": "Finish chapter 7", "Termine le chapitre 10": "Finish chapter 10", "Atteins le niveau 5": "Reach level 5", "Atteins le niveau 10": "Reach level 10", "Réunis 10 fragments": "Collect 10 fragments", "Réunis 20 fragments": "Collect 20 fragments", "Cadeau de l'étape 3 de la route des échos": "Step 3 gift on the echo road", "ABYSSE": "ABYSS", "AURORE": "AURORA", "ULTRAVIOLET": "ULTRAVIOLET", "GLACIER": "GLACIER", "PLASMA": "PLASMA", "Espace": "Space", "Terre": "Earth", "Mars": "Mars", "Lune": "Moon", "Océan": "Ocean", "Premiers échos": "First echoes", "Apprivoiser le noir": "Taming the dark", "Sans filet": "No safety net", "Collectionneur": "Collector", "Funambule": "Tightrope walker", "Maître de l'écho": "Echo master", "Premier frisson": "First thrill", "Virtuose": "Virtuoso", "Une minute dans le noir": "A minute in the dark", "Bout du spectre": "End of the spectrum", "Chauve-souris": "Bat", "Pluie de cristaux": "Crystal rain", "Sauvé de justesse": "Close call", "Arsenal": "Arsenal", "Alchimiste": "Alchemist", "Légende": "Legend", "Fidèle": "Loyal", "Vétéran": "Veteran", "Cartographe": "Cartographer", "Frôler un obstacle": "Graze an obstacle", "Combo de 10 frôlements": "10-graze combo", "Survivre 60 s": "Survive 60 s", "Atteindre PLASMA": "Reach PLASMA", "20 s sans envoyer d'onde": "20 s without sending a wave", "10 cristaux en une partie": "10 crystals in one run", "Bloquer un choc avec un bouclier": "Block a hit with a shield", "4 bonus différents en une partie": "4 different power-ups in one run", "5 mélanges en une partie": "5 mixes in one run", "Atteindre 2 000 points": "Reach 2,000 points", "Série de 7 jours": "7-day streak", "Atteindre le niveau 10": "Reach level 10", "Réunir 10 fragments": "Collect 10 fragments", "Joue le défi du jour": "Play the daily challenge", "Attrape 1 cristal rare": "Catch 1 rare crystal", "CADEAU ?": "GIFT?", "Étape terminée !": "Step complete!", "TU AS GAGNÉ !": "YOU WON!", "CLÉ MAGIQUE !": "MAGIC KEY!", "Tout est débloqué !": "Everything is unlocked!", "un cadeau mystère": "a mystery gift", "Chaque mission se réussit en une seule partie.": "Each mission must be completed in a single run.", "Des missions aléatoires prennent le relais.": "Random missions take over.", "Niveau": "Level", "Chapitres": "Chapters", "Série du défi du jour": "Daily challenge streak", "Fragments de carte sonore": "Sound map fragments", "Quête de la semaine": "Weekly quests", "Quêtes de la semaine": "Weekly quests", "Défis de la semaine": "Weekly challenges", "Chaque niveau donne des ◆": "Every level gives ◆", "✓ Récompense obtenue": "✓ Reward claimed", "Objectif atteint ! Bats ton record du jour.": "Goal reached! Beat your best of the day.", "Atteins ce score une fois pour gagner la récompense.": "Reach this score once to earn the reward.", "Fragments": "Fragments", "Succès": "Achievements", "Meilleur": "Best", "Essais": "Attempts", "Défi du jour joué aujourd'hui ✓": "Daily challenge played today ✓", "Joue le défi du jour pour faire grimper ta série (bonus max à 7 jours).": "Play the daily challenge to grow your streak (max bonus at 7 days).", "en attente": "waiting", "L'orbe file vers la droite : glisse en haut et en bas pour passer les pièges.": "The orb races to the right: swipe up and down to get past the traps.", "Missions": "Missions", "fais glisser ton doigt à gauche et à droite": "slide your finger left and right", "pour déplacer la boule": "to move the ball", "révèle les obstacles invisibles": "reveals the invisible obstacles", "(jeu au ralenti : essaie !)": "(slow motion: give it a try!)", "tape l'écran maintenant": "tap the screen now", "pour voir le mur": "to see the wall", "Tape l'écran pour voir les murs avant de les toucher": "Tap the screen to see the walls before you hit them", "TAPE !": "TAP!", "pour voir le mur devant toi": "to see the wall ahead", "Ramasse les ◆ pour recharger ton sonar": "Grab the ◆ to recharge your sonar", "Chaque quête réussie place un TURBO sur la carte de ta prochaine partie : 6 s de turbo où ta boule brise tout. Il apparaît loin dans la partie : il faut survivre pour l'attraper !": "Every completed quest puts a TURBO on the map of your next run: 6 s of nitro where your ball smashes everything. It shows up deep into the run: survive to grab it!", "cyan": "cyan", "magenta": "magenta", "jaune": "yellow", "TAPE POUR COMMENCER": "TAP TO START", "DANS L'ESPACE": "INTO SPACE", "ON CONTINUE !": "KEEP GOING!", "TEMPS !": "TIME!", "TEMPS ÉCOULÉ": "TIME'S UP", "Atmosphère": "Atmosphere"};
+const I18N_D = {"JAUGE D'ÉNERGIE": "ENERGY GAUGE", "Attention : c'est ta jauge d'énergie.": "Careful: this is your energy gauge.", "Elle te permet de voir les obstacles.": "It lets you see the obstacles.", "Plus d'énergie : attrape les cristaux": "Out of energy: grab the crystals", "Ramasse les cristaux pour recharger ton énergie": "Collect crystals to recharge your energy", "ÉNERGIE": "ENERGY", "ÉNERGIE MAX": "FULL ENERGY", "Compteur de fluidité": "Smoothness meter", "Disco": "Disco", "Talon": "High heel", "Accueil": "Home", "Chercher un pays…": "Search a country…", "Cristaux": "Crystals", "Décors": "Backdrops", "Défi du jour": "Daily challenge", "Fermer": "Close", "Jeux": "Games", "Jouer": "Play", "Mode de jeu": "Game mode", "Passer": "Skip", "Quêtes": "Quests", "Retour": "Back", "Roue cadeau": "Gift wheel", "Réglages": "Settings", "Skins": "Skins", "Son": "Sound", "Vibrations": "Haptics", "Vies": "Lives", "ECHO": "ECHO", "Auto": "Auto", "CADEAU MYSTÈRE !": "MYSTERY GIFT!", "CLASSIQUE": "CLASSIC", "COMBO": "COMBO", "CONTINUER ?": "CONTINUE?", "Copier": "Copy", "Drapeaux du monde": "World flags", "DÉFI": "CHALLENGE", "DÉFI DU JOUR": "DAILY CHALLENGE", "Défi": "Challenge", "ESSAIS": "ATTEMPTS", "Fond d'écran": "Background", "JEUX": "GAMES", "JOUER": "PLAY", "Les fonds se débloquent sur la route des échos.": "Backgrounds unlock along the echo road.", "L'orbe fonce vers la droite, glisse ton doigt en haut et en bas.": "The orb speeds to the right. Swipe up and down.", "Menu": "Menu", "Même niveau pour tout le monde aujourd'hui : mêmes murs, mêmes cristaux. Rejoue autant que tu veux.": "Same level for everyone today: same walls, same crystals. Play as many times as you like.", "MEILLEUR SCORE": "BEST SCORE", "NOUVEAU RECORD": "NEW RECORD", "OBJECTIF DU JOUR": "TODAY'S GOAL", "OBTENIR": "GET IT", "Onde sonar": "Sonar wave", "Orbe": "Orb", "PAUSE — TAP POUR REPRENDRE": "PAUSED — TAP TO RESUME", "PUISSANCE": "POWER", "Partager": "Share", "Partager le tableau": "Share the painting", "Partie": "Run", "Purement cosmétique. Les cristaux ◆ se ramassent en jeu et via les missions.": "Purely cosmetic. Crystals ◆ are collected in-game and through missions.", "QUÊTES": "QUESTS", "Qualité graphique": "Graphics quality", "ROUE": "WHEEL", "Record": "Best", "RÉGLAGES": "SETTINGS", "SKINS": "SKINS", "Super !": "Awesome!", "SÉRIE": "STREAK", "TAPE L'ÉCRAN POUR L'OUVRIR": "TAP THE SCREEN TO OPEN IT", "TAPE POUR JOUER": "TAP TO PLAY", "TOURNER": "SPIN", "AU HASARD": "RANDOM", "Ta partie en peinture": "Your run, painted", "Tableau": "Painting", "Tap pour rejouer": "Tap to play again", "Tape l'écran pour voir les obstacles": "Tap the screen to see the obstacles", "Tiens-le à l'horizontale, puis tape l'écran pour jouer.": "Hold it flat, then tap the screen to play.", "Tourne ton téléphone": "Rotate your phone", "Tu as des vies": "You have lives", "UTILISER LA VIE": "USE A LIFE", "Ultra": "Ultra", "Un tour gratuit toutes les 12 h": "One free spin every 12 h", "Vidéo": "Video", "Vidéo…": "Video…", "Vidéo ↓": "Video ↓", "points": "points", "Éco": "Eco", "Équipé": "Equipped", "Choisir": "Select", "Langue": "Language", "Français": "Français", "English": "English", "Glisse ton doigt pour lancer la roue : plus tu glisses vite, plus elle tourne !": "Swipe your finger to spin the wheel: the faster you swipe, the longer it spins!", "La roue tourne…": "The wheel is spinning…", "Glisse plus vite pour lancer la roue !": "Swipe faster to spin the wheel!", "ajoutés à tes cristaux": "added to your crystals", "Tu as déjà tous les skins : cristaux à la place !": "You already own every skin: crystals instead!", "Skin mystère": "Mystery skin", "SKIN": "SKIN", "← GLISSE →": "← SWIPE →", "fais glisser ton doigt à gauche et à droite pour déplacer la boule": "slide your finger left and right to move the ball", "TAPE L'ÉCRAN": "TAP THE SCREEN", "révèle les obstacles invisibles (jeu au ralenti : essaie !)": "reveals the invisible obstacles (game in slow motion: try it!)", "OBSTACLE DEVANT !": "OBSTACLE AHEAD!", "tape l'écran pour le voir": "tap the screen to see it", "ATTENTION !": "WATCH OUT!", "tape l'écran maintenant pour voir le mur": "tap the screen now to see the wall", "PARFAIT !": "PERFECT!", "passe par les espaces libres": "go through the open gaps", "FRÔLEMENT": "GRAZE", "CRISTAL": "CRYSTAL", "CRISTAL RARE": "RARE CRYSTAL", "CRISTAUX": "CRYSTALS", "BOUCLIER": "SHIELD", "RALENTI": "SLOW-MO", "AIMANT": "MAGNET", "ECHO LONG ×3": "LONG ECHO ×3", "PHARE": "BEACON", "FRAGMENT": "FRAGMENT", "TURBO": "TURBO", "CLÉ MAGIQUE": "MAGIC KEY", "VOYAGE DANS LE TEMPS": "TIME TRAVEL", "TURBO ! TU BRISES TOUT": "TURBO! YOU SMASH EVERYTHING", "BOUCLIER BRISÉ": "SHIELD BROKEN", "HORS DE L'ATMOSPHÈRE": "OUT OF THE ATMOSPHERE", "DÉBORDEMENT": "OVERFLOW", "DÉBORDEMENT !": "OVERFLOW!", "Plus d'énergie : attrape les ◆": "Out of energy: grab the ◆", "Partie trop courte pour un tableau": "Run too short for a painting", "Fichier enregistré": "File saved", "Vidéo en préparation…": "Video is being prepared…", "Résultat copié 🟦": "Result copied 🟦", "Égalité avec ton record !": "Tied with your best!", "Tu entends les murs ?": "Can you hear the walls?", "CYAN": "CYAN", "MAGENTA": "MAGENTA", "JAUNE": "YELLOW", "VIOLET": "PURPLE", "VERT": "GREEN", "ORANGE": "ORANGE", "cyan + cyan": "cyan + cyan", "magenta + magenta": "magenta + magenta", "jaune + jaune": "yellow + yellow", "cyan + magenta": "cyan + magenta", "cyan + jaune": "cyan + yellow", "magenta + jaune": "magenta + yellow", "BLITZ 30 s": "BLITZ 30 s", "ZEN": "ZEN", "HORIZONTAL": "HORIZONTAL", "CIBLE": "TARGET", "RECORD": "BEST", "Le jeu de base : monte le plus haut possible.": "The base game: climb as high as you can.", "30 secondes pour faire le plus gros score.": "30 seconds to get the biggest score.", "Énergie illimitée, le verre se brise. Pour se détendre.": "Unlimited energy, the glass shatters. To unwind.", "Tous les effets, même si ça ralentit": "All effects, even if it slows down", "Le plus fluide possible": "As smooth as possible", "Lumen": "Lumen", "Braise": "Ember", "Givre": "Frost", "Nova": "Nova", "Prisme": "Prism", "Néant": "Void", "Football": "Soccer", "Basket": "Basketball", "Foot US": "Football", "Poisson": "Fish", "Spermato": "Sperm", "Dino": "Dino", "Chien": "Dog", "Poussin": "Chick", "Tigre": "Tiger", "Père Noël": "Santa Claus", "Mère Noël": "Mrs. Claus", "Lutin": "Elf", "Éléphant": "Elephant", "Poing": "Fist", "Saturne": "Saturn", "Éclipse": "Eclipse", "Fragment": "Fragment", "Météore": "Meteor", "Aurum": "Aurum", "Électrique": "Electric", "Ultraviolet": "Ultraviolet", "Aurore": "Aurora", "Blanc pur": "Pure white", "Glacier": "Glacier", "Corail": "Coral", "Aube": "Dawn", "Sonar": "Sonar", "Abîme": "Abyss", "Spectral": "Spectral", "Maître": "Master", "Chap. 3": "Ch. 3", "Chap. 5": "Ch. 5", "Chap. 7": "Ch. 7", "Chap. 10": "Ch. 10", "Route 3": "Road 3", "Niv. 5": "Lv. 5", "Niv. 10": "Lv. 10", "Termine le chapitre 3": "Finish chapter 3", "Termine le chapitre 5": "Finish chapter 5", "Termine le chapitre 7": "Finish chapter 7", "Termine le chapitre 10": "Finish chapter 10", "Atteins le niveau 5": "Reach level 5", "Atteins le niveau 10": "Reach level 10", "Réunis 10 fragments": "Collect 10 fragments", "Réunis 20 fragments": "Collect 20 fragments", "Cadeau de l'étape 3 de la route des échos": "Step 3 gift on the echo road", "ABYSSE": "ABYSS", "AURORE": "AURORA", "ULTRAVIOLET": "ULTRAVIOLET", "GLACIER": "GLACIER", "PLASMA": "PLASMA", "Espace": "Space", "Terre": "Earth", "Mars": "Mars", "Lune": "Moon", "Océan": "Ocean", "Premiers échos": "First echoes", "Apprivoiser le noir": "Taming the dark", "Sans filet": "No safety net", "Collectionneur": "Collector", "Funambule": "Tightrope walker", "Maître de l'écho": "Echo master", "Premier frisson": "First thrill", "Virtuose": "Virtuoso", "Une minute dans le noir": "A minute in the dark", "Bout du spectre": "End of the spectrum", "Chauve-souris": "Bat", "Pluie de cristaux": "Crystal rain", "Sauvé de justesse": "Close call", "Arsenal": "Arsenal", "Alchimiste": "Alchemist", "Légende": "Legend", "Fidèle": "Loyal", "Vétéran": "Veteran", "Cartographe": "Cartographer", "Frôler un obstacle": "Graze an obstacle", "Combo de 10 frôlements": "10-graze combo", "Survivre 60 s": "Survive 60 s", "Atteindre PLASMA": "Reach PLASMA", "20 s sans envoyer d'onde": "20 s without sending a wave", "10 cristaux en une partie": "10 crystals in one run", "Bloquer un choc avec un bouclier": "Block a hit with a shield", "4 bonus différents en une partie": "4 different power-ups in one run", "5 mélanges en une partie": "5 mixes in one run", "Atteindre 2 000 points": "Reach 2,000 points", "Série de 7 jours": "7-day streak", "Atteindre le niveau 10": "Reach level 10", "Réunir 10 fragments": "Collect 10 fragments", "Joue le défi du jour": "Play the daily challenge", "Attrape 1 cristal rare": "Catch 1 rare crystal", "CADEAU ?": "GIFT?", "Étape terminée !": "Step complete!", "TU AS GAGNÉ !": "YOU WON!", "CLÉ MAGIQUE !": "MAGIC KEY!", "Tout est débloqué !": "Everything is unlocked!", "un cadeau mystère": "a mystery gift", "Chaque mission se réussit en une seule partie.": "Each mission must be completed in a single run.", "Des missions aléatoires prennent le relais.": "Random missions take over.", "Niveau": "Level", "Chapitres": "Chapters", "Série du défi du jour": "Daily challenge streak", "Fragments de carte sonore": "Sound map fragments", "Quête de la semaine": "Weekly quests", "Quêtes de la semaine": "Weekly quests", "Défis de la semaine": "Weekly challenges", "Chaque niveau donne des ◆": "Every level gives ◆", "✓ Récompense obtenue": "✓ Reward claimed", "Objectif atteint ! Bats ton record du jour.": "Goal reached! Beat your best of the day.", "Atteins ce score une fois pour gagner la récompense.": "Reach this score once to earn the reward.", "Fragments": "Fragments", "Succès": "Achievements", "Meilleur": "Best", "Essais": "Attempts", "Défi du jour joué aujourd'hui ✓": "Daily challenge played today ✓", "Joue le défi du jour pour faire grimper ta série (bonus max à 7 jours).": "Play the daily challenge to grow your streak (max bonus at 7 days).", "en attente": "waiting", "L'orbe file vers la droite : glisse en haut et en bas pour passer les pièges.": "The orb races to the right: swipe up and down to get past the traps.", "Missions": "Missions", "fais glisser ton doigt à gauche et à droite": "slide your finger left and right", "pour déplacer la boule": "to move the ball", "révèle les obstacles invisibles": "reveals the invisible obstacles", "(jeu au ralenti : essaie !)": "(slow motion: give it a try!)", "tape l'écran maintenant": "tap the screen now", "pour voir le mur": "to see the wall", "Tape l'écran pour voir les murs avant de les toucher": "Tap the screen to see the walls before you hit them", "TAPE !": "TAP!", "pour voir le mur devant toi": "to see the wall ahead", "Ramasse les ◆ pour recharger ton sonar": "Grab the ◆ to recharge your sonar", "Chaque quête réussie place un TURBO sur la carte de ta prochaine partie : 6 s de turbo où ta boule brise tout. Il apparaît loin dans la partie : il faut survivre pour l'attraper !": "Every completed quest puts a TURBO on the map of your next run: 6 s of nitro where your ball smashes everything. It shows up deep into the run: survive to grab it!", "cyan": "cyan", "magenta": "magenta", "jaune": "yellow", "TAPE POUR COMMENCER": "TAP TO START", "DANS L'ESPACE": "INTO SPACE", "ON CONTINUE !": "KEEP GOING!", "TEMPS !": "TIME!", "TEMPS ÉCOULÉ": "TIME'S UP", "Atmosphère": "Atmosphere"};
 const I18N_R = [
   [/^skin « (.+) »$/, (m, T) => `“${T(m[1])}” skin`],
   [/^Décor (.+)$/, (m, T) => `${T(m[1])} backdrop`],
@@ -1157,6 +1165,7 @@ const CFG = {
   HELP_RUNS: 6, HELP_IDLE: 3, HELP_NUDGES: 3,   // aide des premières parties : main fantôme, conseil à la mort
   TUTO_SLOW: 0.22, TUTO_DANGER: 85,   // jeu au ralenti pendant les explications ; distance « on va le toucher »
   TUTO_NEAR: 190,       // distance de l'obstacle à partir de laquelle on affiche « tape l'écran »
+  TUTO_ENERGY_T: 3.6,   // durée de l'explication de la jauge d'énergie (s)
   TUTO_EXTRA: 260,      // espace en plus avant le 1er mur pendant le tuto  // distance du premier obstacle
   SPAWN_AHEAD: 220,     // génération au-delà du haut de l'écran
   WALL_THICK: 16, DOOR_EXTRA: 14, SPIKE_R: 3,
@@ -1215,9 +1224,9 @@ const CFG = {
   // --- Progression ---------------------------------------------------------
   XP_PER_POINT: 0.5, XP_PER_GRAZE: 4, XP_PER_CRYSTAL: 3, XP_PER_PALETTE: 15,
   XP_BASE: 80, XP_STEP: 40,          // XP pour passer un niveau = BASE + STEP*(niveau-1)
-  STREAK_BONUS: 2, STREAK_MAX: 7,   // série : 10◆ × jours (plafond 7)
+  STREAK_BONUS: 1, STREAK_MAX: 7,   // série : 10◆ × jours (plafond 7)
   FRAG_PER_UNLOCK: 10,
-  ACH_REWARD: 3,
+  ACH_REWARD: 2,
 
   // --- Éclairage 2026 -------------------------------------------------------
   ORB_LIGHT_R: 170,       // rayon de la lumière de l'orbe
@@ -1251,7 +1260,7 @@ const CFG = {
   WHEEL_MAX_VEL: 38, WHEEL_MIN_VEL: 3, WHEEL_DRAG: 0.55, WHEEL_FRICTION: 1.6,   // roue : vitesse max (rad/s), geste minimum, frottements
   WHEEL_COOLDOWN_H: 12,   // un tour gratuit toutes les X heures
   WHEEL_SPIN_MS: 4600,    // durée de la rotation
-  WHEEL_SKIN_FALLBACK: 50, // si tous les skins sont déjà à toi
+  WHEEL_SKIN_FALLBACK: 25, // si tous les skins sont déjà à toi
 
   // --- Simulations de couleur ----------------------------------------------
   FLUID_RES_HD: 48, FLUID_RES_ECO: 32,  // colonnes de la grille de fluide
@@ -1277,30 +1286,10 @@ const CFG = {
 
 /* ---------------------------- Skins ---------------------------------- */
 const ORB_SKINS = [
-  { id: 'disco',   name: 'Disco',  price: 150, rgb: '230,235,255', art: 'disco' },
-  { id: 'white',   name: 'Lumen',  price: 0,   rgb: '255,255,255' },
-  // Balles de sport et créatures (dessinées)
-  { id: 'heel',    name: 'Talon',     price: 350, rgb: '255,50,70',   art: 'heel' },
-  { id: 'foot',    name: 'Football',  price: 200, rgb: '235,240,255', art: 'foot' },
-  { id: 'basket',  name: 'Basket',    price: 200, rgb: '255,140,60',  art: 'basket' },
-  { id: 'rugby',   name: 'Foot US',   price: 250, rgb: '210,130,80',  art: 'rugby' },
-  { id: 'fish',    name: 'Poisson',   price: 400, rgb: '255,150,70',  art: 'fish' },
-  { id: 'sperm',   name: 'Spermato',  price: 400, rgb: '220,235,255', art: 'sperm' },
-  { id: 'dino',    name: 'Dino',      price: 500, rgb: '90,230,110',  art: 'dino' },
-  { id: 'dog',     name: 'Chien',     price: 450, rgb: '230,170,100', art: 'dog' },
-  { id: 'chick',   name: 'Poussin',   price: 400, rgb: '255,225,70',  art: 'chick' },
-  { id: 'santa',  name: 'Père Noël',  price: 450, rgb: '255,70,70',   art: 'santa' },
-  { id: 'mrs',    name: 'Mère Noël',  price: 450, rgb: '255,90,110',  art: 'mrs' },
-  { id: 'elf',    name: 'Lutin',      price: 400, rgb: '70,220,110',  art: 'elf' },
-  { id: 'tiger',   name: 'Tigre',     price: 600, rgb: '255,150,40',  art: 'tiger' },
-  { id: 'eleph',   name: 'Éléphant',  price: 650, rgb: '120,190,255', art: 'eleph' },
-  { id: 'fist',    name: 'Poing',     price: 300, rgb: '255,200,150', art: 'fist' },
-  { id: 'saturn',  name: 'Saturne',   price: 1150, rgb: '255,200,140', art: 'saturn' },
-  // Exclusifs (non achetables)
-  { id: 'eclipse',  name: 'Éclipse',  price: null, rgb: '255,140,90',  lock: 'Chap. 5', lockLong: 'Termine le chapitre 5' },
-  { id: 'fragment', name: 'Fragment', price: null, rgb: '200,255,240', lock: '10 ✦',    lockLong: 'Réunis 10 fragments' },
-  { id: 'meteor',   name: 'Météore',  price: null, rgb: '255,120,60',  lock: 'Route 3', lockLong: 'Cadeau de l’étape 3 de la route des échos' },
-  { id: 'aurum',    name: 'Aurum',    price: null, rgb: '255,220,140', lock: 'Niv. 10', lockLong: 'Atteins le niveau 10' },
+  { id: 'white',   name: 'Lumen',    price: 0,   rgb: '255,255,255' },    // orbe de base
+  { id: 'disco',   name: 'Disco',    price: 150, rgb: '230,235,255', art: 'disco' },
+  { id: 'heel',    name: 'Talon',    price: 350, rgb: '255,50,70',   art: 'heel' },
+  { id: 'sperm',   name: 'Spermato', price: 400, rgb: '220,235,255', art: 'sperm' },
 ];
 const WAVE_SKINS = [
   { id: 'cyan',   name: 'Électrique',  price: 0,   rgb: '0,240,255' },
@@ -1331,7 +1320,8 @@ function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; le
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 const rnd = (rng, a, b) => a + (b - a) * rng();
 function todayKey() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
-const todayFr = () => new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+let _tdK = '', _tdV = '';
+const todayFr = () => { const k = todayKey(); if (k !== _tdK) { _tdK = k; _tdV = new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }); } return _tdV; };
 function vibrate(p) { if (typeof G !== 'undefined' && G && G.demo) return; try { if (save.vib !== false && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 
 // Table distance -> temps (rend la difficulté déterministe, indépendante du framerate)
@@ -1379,27 +1369,27 @@ const RANDOM_POOL = {
 function mkMission(type, goal, extra, reward) { return { type, goal, extra, reward, done: false, text: MISSIONS[type].text(goal, extra) }; }
 function randomMission(exclude) {
   const t = pick(Object.keys(RANDOM_POOL).filter(k => !exclude.includes(k))); const [g, e] = RANDOM_POOL[t]();
-  return mkMission(t, g, e, 5 + Math.round(Math.random() * 8));
+  return mkMission(t, g, e, Math.round((5 + Math.random() * 8) / 2));
 }
 // Chapitres : 3 missions fixes chacun (chaque mission se réussit en une seule partie)
 const CHAPTERS = [
-  { name: 'Premiers échos',      m: [['graze', 3], ['crystals', 4], ['score', 200]],        reward: { crystals: 5 } },
-  { name: 'Apprivoiser le noir', m: [['survive', 20, 5], ['pickup', 2], ['combo', 3]],      reward: { crystals: 10 } },
-  { name: 'Aurore',              m: [['palette', 1], ['crystals', 8], ['graze', 8]],        reward: { crystals: 8, skin: ['wave', 'aube'] } },
-  { name: 'Sans filet',          m: [['silent', 8], ['score', 600], ['shield', 1]],         reward: { crystals: 13 } },
-  { name: 'Ultraviolet',         m: [['palette', 2], ['combo', 6], ['pickup', 4]],          reward: { crystals: 10, skin: ['orb', 'eclipse'] } },
-  { name: 'Collectionneur',      m: [['crystals', 12], ['rare', 1], ['score', 900]],         reward: { crystals: 15 } },
-  { name: 'Glacier',             m: [['palette', 3], ['survive', 40, 6], ['graze', 15]],    reward: { crystals: 13, skin: ['wave', 'abyss'] } },
-  { name: 'Funambule',           m: [['combo', 9], ['silent', 12], ['pickup', 8]],          reward: { crystals: 23 } },
-  { name: 'Plasma',              m: [['palette', 4], ['score', 1500], ['rare', 2]],         reward: { crystals: 30 } },
-  { name: "Maître de l'écho",    m: [['combo', 12], ['graze', 22], ['survive', 60, 8]],      reward: { crystals: 45, skin: ['wave', 'final'] } },
+  { name: 'Premiers échos',      m: [['graze', 3], ['crystals', 4], ['score', 200]],        reward: { crystals: 3 } },
+  { name: 'Apprivoiser le noir', m: [['survive', 20, 5], ['pickup', 2], ['combo', 3]],      reward: { crystals: 5 } },
+  { name: 'Aurore',              m: [['palette', 1], ['crystals', 8], ['graze', 8]],        reward: { crystals: 4, skin: ['wave', 'aube'] } },
+  { name: 'Sans filet',          m: [['silent', 8], ['score', 600], ['shield', 1]],         reward: { crystals: 7 } },
+  { name: 'Ultraviolet',         m: [['palette', 2], ['combo', 6], ['pickup', 4]],          reward: { crystals: 13 } },
+  { name: 'Collectionneur',      m: [['crystals', 12], ['rare', 1], ['score', 900]],         reward: { crystals: 8 } },
+  { name: 'Glacier',             m: [['palette', 3], ['survive', 40, 6], ['graze', 15]],    reward: { crystals: 7, skin: ['wave', 'abyss'] } },
+  { name: 'Funambule',           m: [['combo', 9], ['silent', 12], ['pickup', 8]],          reward: { crystals: 12 } },
+  { name: 'Plasma',              m: [['palette', 4], ['score', 1500], ['rare', 2]],         reward: { crystals: 15 } },
+  { name: "Maître de l'écho",    m: [['combo', 12], ['graze', 22], ['survive', 60, 8]],      reward: { crystals: 23, skin: ['wave', 'final'] } },
 ];
 const inChapters = () => save.chapter < CHAPTERS.length;
 const missionsTitle = () => inChapters() ? `Chapitre ${save.chapter + 1}/${CHAPTERS.length} · ${CHAPTERS[save.chapter].name}` : 'Missions';
 function ensureMissions() {
   if (inChapters()) {
     if (save.missionsChapter !== save.chapter || !save.missions.length) {
-      save.missions = CHAPTERS[save.chapter].m.map(([t, g, e]) => mkMission(t, g, e, 3));
+      save.missions = CHAPTERS[save.chapter].m.map(([t, g, e]) => mkMission(t, g, e, 2));
       save.missionsChapter = save.chapter;
     }
     return;
@@ -1471,193 +1461,6 @@ const SkinArt = {
         c.drawImage(this.flagCanvas(s.flag), -r * 1.08, -r * 1.08, r * 2.16, r * 2.16);
         c.restore(); shade();
         c.beginPath(); c.arc(0, 0, r, 0, TAU); c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = r * 0.12; c.stroke();
-        break;
-      }
-      case 'foot': {
-        c.save(); c.rotate(T * 2.2);
-        c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = '#f4f4f4'; c.fill(); c.clip();
-        const pent = (px, py, pr, rot) => { c.beginPath(); for (let i = 0; i < 5; i++) { const a = rot + i * TAU / 5; c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * pr, py + Math.sin(a) * pr); } c.closePath(); c.fillStyle = '#111'; c.fill(); };
-        pent(0, 0, r * 0.36, -Math.PI / 2);
-        for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5; pent(Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.95, r * 0.3, a + Math.PI); }
-        c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = r * 0.06;
-        for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5; c.beginPath(); c.moveTo(Math.cos(a) * r * 0.36, Math.sin(a) * r * 0.36); c.lineTo(Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68); c.stroke(); }
-        c.restore(); shade(); break;
-      }
-      case 'basket': {
-        c.save(); c.rotate(T * 2);
-        c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = '#e8711f'; c.fill(); c.clip();
-        c.strokeStyle = '#2a1206'; c.lineWidth = r * 0.1;
-        c.beginPath(); c.moveTo(-r, 0); c.lineTo(r, 0); c.moveTo(0, -r); c.lineTo(0, r); c.stroke();
-        c.beginPath(); c.arc(-r * 1.25, 0, r * 0.95, -1.2, 1.2); c.stroke();
-        c.beginPath(); c.arc(r * 1.25, 0, r * 0.95, Math.PI - 1.2, Math.PI + 1.2); c.stroke();
-        c.restore(); shade(); break;
-      }
-      case 'rugby': {                       // ballon de foot US, pointe vers le haut
-        const w = r * 0.78, h = r * 1.3;
-        c.save(); c.rotate(Math.sin(T * 3) * 0.12);
-        c.beginPath(); c.moveTo(0, -h); c.bezierCurveTo(w * 1.35, -h * 0.55, w * 1.35, h * 0.55, 0, h); c.bezierCurveTo(-w * 1.35, h * 0.55, -w * 1.35, -h * 0.55, 0, -h);
-        const g = c.createRadialGradient(-w * 0.3, -h * 0.3, 1, 0, 0, h); g.addColorStop(0, '#b0602c'); g.addColorStop(1, '#5a2a0e');
-        c.fillStyle = g; c.fill();
-        c.strokeStyle = '#fff'; c.lineWidth = r * 0.12;
-        c.beginPath(); c.moveTo(-w * 0.62, -h * 0.66); c.lineTo(w * 0.62, -h * 0.66); c.moveTo(-w * 0.62, h * 0.66); c.lineTo(w * 0.62, h * 0.66); c.stroke();
-        c.lineWidth = r * 0.08; c.beginPath(); c.moveTo(0, -h * 0.4); c.lineTo(0, h * 0.4); c.stroke();
-        c.lineWidth = r * 0.06;
-        for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(-w * 0.2, i * h * 0.11); c.lineTo(w * 0.2, i * h * 0.11); c.stroke(); }
-        c.restore(); break;
-      }
-      case 'saturn': {                      // planète dorée avec un anneau qui tourne
-        const tilt = -0.45 + Math.sin(T * 0.8) * 0.12, ring = (front) => {
-          c.save(); c.rotate(tilt); c.beginPath(); c.ellipse(0, 0, r * 1.75, r * 0.5, 0, front ? 0 : Math.PI, front ? Math.PI : TAU);
-          c.strokeStyle = 'rgba(255,225,170,0.95)'; c.lineWidth = r * 0.22; c.stroke();
-          c.strokeStyle = 'rgba(190,120,255,0.8)'; c.lineWidth = r * 0.08; c.beginPath(); c.ellipse(0, 0, r * 1.5, r * 0.42, 0, front ? 0 : Math.PI, front ? Math.PI : TAU); c.stroke(); c.restore();
-        };
-        ring(false);
-        const g = c.createLinearGradient(-r, -r, r, r); g.addColorStop(0, '#ffe3a8'); g.addColorStop(0.5, '#ff9a6a'); g.addColorStop(1, '#a04ad8');
-        c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = g; c.fill();
-        c.save(); c.clip(); c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = r * 0.18;
-        for (const y of [-0.45, 0, 0.45]) { c.beginPath(); c.moveTo(-r, y * r + Math.sin(T * 2 + y) * 1); c.lineTo(r, y * r); c.stroke(); } c.restore();
-        shade(); ring(true); break;
-      }
-      case 'dino': {                        // vu de dessus, il grimpe vers le haut
-        const wag = Math.sin(T * 8) * 0.35;
-        c.fillStyle = '#3fbf4a';
-        c.save(); c.translate(0, r * 0.7); c.rotate(wag);                  // queue
-        c.beginPath(); c.moveTo(-r * 0.45, 0); c.quadraticCurveTo(0, r * 2.2, r * 0.1, r * 1.9); c.quadraticCurveTo(r * 0.3, r * 1.0, r * 0.45, 0); c.fill(); c.restore();
-        for (const sx of [-1, 1]) for (const sy of [-0.35, 0.55]) {        // pattes
-          c.beginPath(); c.ellipse(sx * r * 0.85, sy * r + Math.sin(T * 12 + sx * sy * 3) * r * 0.12, r * 0.3, r * 0.2, sx * 0.4, 0, TAU); c.fill();
-        }
-        c.beginPath(); c.ellipse(0, 0, r * 0.82, r, 0, 0, TAU); c.fill();  // corps
-        c.beginPath(); c.ellipse(0, -r * 1.05, r * 0.55, r * 0.62, 0, 0, TAU); c.fill(); // tête
-        c.fillStyle = '#ffd54a';                                            // pics sur le dos
-        for (let i = 0; i < 4; i++) { const y = -r * 0.5 + i * r * 0.42; c.beginPath(); c.moveTo(-r * 0.16, y); c.lineTo(0, y - r * 0.32); c.lineTo(r * 0.16, y); c.fill(); }
-        c.fillStyle = '#fff'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.28, -r * 1.25, r * 0.17, 0, TAU); c.fill(); }
-        c.fillStyle = '#111'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.3, -r * 1.3, r * 0.08, 0, TAU); c.fill(); }
-        break;
-      }
-      case 'dog': {                         // tête de chien, oreilles qui battent
-        const fl = Math.sin(T * 6) * 0.08;
-        c.fillStyle = '#6b3f22';
-        for (const sx of [-1, 1]) { c.save(); c.translate(sx * r * 0.82, -r * 0.5); c.rotate(sx * (0.35 + fl)); c.beginPath(); c.ellipse(0, r * 0.45, r * 0.38, r * 0.85, 0, 0, TAU); c.fill(); c.restore(); }
-        c.fillStyle = '#d9a066'; c.beginPath(); c.ellipse(0, 0, r * 0.98, r * 1.02, 0, 0, TAU); c.fill();
-        c.fillStyle = '#f6dcb4'; c.beginPath(); c.ellipse(0, r * 0.36, r * 0.58, r * 0.5, 0, 0, TAU); c.fill();
-        c.fillStyle = '#6b3f22'; c.beginPath(); c.ellipse(-r * 0.4, -r * 0.5, r * 0.22, r * 0.28, 0, 0, TAU); c.fill();   // tache
-        c.fillStyle = '#111'; c.beginPath(); c.ellipse(0, r * 0.12, r * 0.22, r * 0.15, 0, 0, TAU); c.fill();
-        c.fillStyle = '#ff6f8a'; c.beginPath(); c.ellipse(0, r * 0.72, r * 0.16, r * 0.2 + Math.max(0, Math.sin(T * 5)) * r * 0.08, 0, 0, TAU); c.fill();   // langue
-        for (const sx of [-1, 1]) { c.fillStyle = '#fff'; c.beginPath(); c.arc(sx * r * 0.36, -r * 0.2, r * 0.17, 0, TAU); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(sx * r * 0.36, -r * 0.18, r * 0.09, 0, TAU); c.fill(); }
-        break;
-      }
-      case 'chick': {                       // poussin jaune tout rond
-        const g = c.createRadialGradient(-r * 0.3, -r * 0.4, 0, 0, 0, r * 1.1); g.addColorStop(0, '#fff3a0'); g.addColorStop(1, '#ffd21f');
-        c.fillStyle = '#ffc61a'; for (const sx of [-1, 1]) { c.save(); c.translate(sx * r * 0.95, r * 0.1); c.rotate(sx * (0.5 + Math.sin(T * 14) * 0.25)); c.beginPath(); c.ellipse(0, 0, r * 0.3, r * 0.55, 0, 0, TAU); c.fill(); c.restore(); }   // ailes
-        c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 1.0, 0, TAU); c.fill();
-        c.fillStyle = '#ffd21f'; for (let i = -1; i <= 1; i++) { c.beginPath(); c.ellipse(i * r * 0.14, -r * 1.02, r * 0.09, r * 0.24, i * 0.35, 0, TAU); c.fill(); }   // houppette
-        c.fillStyle = '#ff8a1f'; c.beginPath(); c.moveTo(-r * 0.2, r * 0.12); c.lineTo(r * 0.2, r * 0.12); c.lineTo(0, r * 0.5); c.closePath(); c.fill();
-        c.fillStyle = 'rgba(255,120,120,.45)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.55, r * 0.22, r * 0.16, 0, TAU); c.fill(); }
-        c.fillStyle = '#111'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.34, -r * 0.18, r * 0.11, 0, TAU); c.fill(); }
-        c.fillStyle = '#fff'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.37, -r * 0.22, r * 0.04, 0, TAU); c.fill(); }
-        break;
-      }
-      case 'santa': {                       // Père Noël : bonnet à pompon, grande barbe
-        const sw = Math.sin(T * 5) * 0.12;
-        c.fillStyle = '#f2b98c'; c.beginPath(); c.arc(0, 0, r * 1.0, 0, TAU); c.fill();                    // visage
-        c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-r * 1.0, r * 0.05); c.quadraticCurveTo(-r * 0.9, r * 1.1, 0, r * 1.15); c.quadraticCurveTo(r * 0.9, r * 1.1, r * 1.0, r * 0.05);   // barbe
-        c.quadraticCurveTo(r * 0.5, r * 0.35, 0, r * 0.3); c.quadraticCurveTo(-r * 0.5, r * 0.35, -r * 1.0, r * 0.05); c.fill();
-        c.beginPath(); c.ellipse(-r * 0.3, r * 0.22, r * 0.34, r * 0.16, 0.25, 0, TAU); c.ellipse(r * 0.3, r * 0.22, r * 0.34, r * 0.16, -0.25, 0, TAU); c.fill();   // moustache
-        c.fillStyle = '#ff9a8a'; c.beginPath(); c.arc(0, r * 0.08, r * 0.14, 0, TAU); c.fill();           // nez
-        c.fillStyle = '#111'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.36, -r * 0.18, r * 0.09, 0, TAU); c.fill(); }
-        c.fillStyle = '#d6232a'; c.beginPath(); c.moveTo(-r * 1.02, -r * 0.3); c.quadraticCurveTo(-r * 0.9, -r * 1.1, 0, -r * 1.25); c.quadraticCurveTo(r * 0.9, -r * 1.1, r * 1.02, -r * 0.3);
-        c.quadraticCurveTo(0, -r * 0.5, -r * 1.02, -r * 0.3); c.fill();                                      // bonnet
-        c.save(); c.translate(r * 0.15, -r * 1.2); c.rotate(0.9 + sw); c.fillStyle = '#d6232a'; c.beginPath(); c.ellipse(r * 0.25, 0, r * 0.45, r * 0.22, 0, 0, TAU); c.fill();
-        c.fillStyle = '#fff'; c.beginPath(); c.arc(r * 0.62, r * 0.05, r * 0.2, 0, TAU); c.fill(); c.restore();    // pompon
-        c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-r * 1.05, -r * 0.5, r * 2.1, r * 0.3, r * 0.15); c.fill();   // bord blanc
-        break;
-      }
-      case 'mrs': {                         // Mère Noël : cheveux gris, lunettes, bonnet
-        c.fillStyle = '#e9e4ee'; c.beginPath(); c.arc(-r * 0.92, r * 0.05, r * 0.35, 0, TAU); c.arc(r * 0.92, r * 0.05, r * 0.35, 0, TAU); c.arc(-r * 0.75, r * 0.4, r * 0.3, 0, TAU); c.arc(r * 0.75, r * 0.4, r * 0.3, 0, TAU); c.fill();
-        c.fillStyle = '#f5c4a0'; c.beginPath(); c.arc(0, 0, r * 0.95, 0, TAU); c.fill();
-        c.fillStyle = 'rgba(255,110,120,.4)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.55, r * 0.3, r * 0.16, 0, TAU); c.fill(); }
-        c.strokeStyle = '#6b4a2a'; c.lineWidth = r * 0.06; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.36, -r * 0.08, r * 0.22, 0, TAU); c.stroke(); }
-        c.beginPath(); c.moveTo(-r * 0.14, -r * 0.08); c.lineTo(r * 0.14, -r * 0.08); c.stroke();            // lunettes
-        c.fillStyle = '#111'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.36, -r * 0.08, r * 0.07, 0, TAU); c.fill(); }
-        c.strokeStyle = '#b3414d'; c.lineWidth = r * 0.08; c.lineCap = 'round'; c.beginPath(); c.arc(0, r * 0.28, r * 0.25, 0.25, Math.PI - 0.25); c.stroke();   // sourire
-        c.fillStyle = '#c71f3a'; c.beginPath(); c.moveTo(-r * 0.98, -r * 0.3); c.quadraticCurveTo(-r * 0.9, -r * 1.05, 0, -r * 1.2); c.quadraticCurveTo(r * 0.9, -r * 1.05, r * 0.98, -r * 0.3);
-        c.quadraticCurveTo(0, -r * 0.55, -r * 0.98, -r * 0.3); c.fill();
-        c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-r * 1.0, -r * 0.5, r * 2.0, r * 0.26, r * 0.13); c.fill();
-        c.fillStyle = '#2e8b3d'; for (const [x, y] of [[0.5, -0.82], [0.7, -0.7], [0.3, -0.72]]) { c.beginPath(); c.arc(x * r, y * r, r * 0.09, 0, TAU); c.fill(); }   // houx
-        c.fillStyle = '#e0243a'; c.beginPath(); c.arc(r * 0.52, -r * 0.7, r * 0.07, 0, TAU); c.fill();
-        break;
-      }
-      case 'elf': {                         // lutin : bonnet vert pointu avec grelot, grandes oreilles
-        const sw = Math.sin(T * 6) * 0.15;
-        c.fillStyle = '#f4c29a'; for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * r * 0.85, -r * 0.1); c.lineTo(sx * r * 1.4, -r * 0.55 + Math.sin(T * 8) * r * 0.05); c.lineTo(sx * r * 0.9, r * 0.3); c.closePath(); c.fill(); }
-        c.beginPath(); c.arc(0, 0, r * 0.95, 0, TAU); c.fill();
-        c.fillStyle = '#111'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.36, -r * 0.05, r * 0.1, 0, TAU); c.fill(); }
-        c.fillStyle = '#fff'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.39, -r * 0.09, r * 0.035, 0, TAU); c.fill(); }
-        c.fillStyle = 'rgba(255,110,120,.45)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.58, r * 0.28, r * 0.15, 0, TAU); c.fill(); }
-        c.strokeStyle = '#a0402e'; c.lineWidth = r * 0.08; c.lineCap = 'round'; c.beginPath(); c.arc(0, r * 0.2, r * 0.32, 0.2, Math.PI - 0.2); c.stroke();
-        c.fillStyle = '#2fa84f'; c.beginPath(); c.moveTo(-r * 1.0, -r * 0.25); c.quadraticCurveTo(-r * 0.8, -r * 0.9, r * 0.1, -r * 1.25); c.quadraticCurveTo(r * 0.9, -r * 0.9, r * 1.0, -r * 0.25);
-        c.quadraticCurveTo(0, -r * 0.5, -r * 1.0, -r * 0.25); c.fill();
-        c.save(); c.translate(r * 0.1, -r * 1.2); c.rotate(0.6 + sw); c.fillStyle = '#2fa84f'; c.beginPath(); c.ellipse(r * 0.3, 0, r * 0.5, r * 0.18, 0, 0, TAU); c.fill();
-        c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(r * 0.78, r * 0.04, r * 0.16, 0, TAU); c.fill(); c.restore();   // grelot
-        c.strokeStyle = '#d6232a'; c.lineWidth = r * 0.14; c.beginPath(); c.moveTo(-r * 0.98, -r * 0.3); c.quadraticCurveTo(0, -r * 0.52, r * 0.98, -r * 0.3); c.stroke();
-        break;
-      }
-      case 'tiger': {                       // tête de tigre rayée
-        c.fillStyle = '#ff9a1f'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.72, -r * 0.8, r * 0.34, 0, TAU); c.fill(); }
-        c.fillStyle = '#ffd7a8'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.72, -r * 0.78, r * 0.17, 0, TAU); c.fill(); }
-        c.fillStyle = '#ff9a1f'; c.beginPath(); c.arc(0, 0, r * 1.0, 0, TAU); c.fill();
-        c.strokeStyle = '#1a0d00'; c.lineWidth = r * 0.17; c.lineCap = 'round';
-        for (const sx of [-1, 1]) {
-          c.beginPath(); c.moveTo(sx * r * 0.1, -r * 0.98); c.lineTo(sx * r * 0.1, -r * 0.55); c.stroke();
-          for (const k of [-0.15, 0.3]) { c.beginPath(); c.moveTo(sx * r * 1.0, r * k); c.lineTo(sx * r * 0.68, r * (k + 0.06)); c.stroke(); }
-          c.beginPath(); c.moveTo(sx * r * 0.82, -r * 0.55); c.lineTo(sx * r * 0.55, -r * 0.42); c.stroke();
-        }
-        c.fillStyle = '#fff6e6'; c.beginPath(); c.ellipse(0, r * 0.4, r * 0.55, r * 0.42, 0, 0, TAU); c.fill();
-        c.fillStyle = '#ff6f8a'; c.beginPath(); c.moveTo(-r * 0.15, r * 0.14); c.lineTo(r * 0.15, r * 0.14); c.lineTo(0, r * 0.32); c.closePath(); c.fill();
-        c.strokeStyle = '#1a0d00'; c.lineWidth = r * 0.06; c.beginPath(); c.moveTo(0, r * 0.32); c.lineTo(0, r * 0.45); c.moveTo(-r * 0.22, r * 0.55); c.quadraticCurveTo(0, r * 0.45, r * 0.22, r * 0.55); c.stroke();
-        for (const sx of [-1, 1]) { c.fillStyle = '#ffe14a'; c.beginPath(); c.ellipse(sx * r * 0.36, -r * 0.18, r * 0.15, r * 0.12, 0, 0, TAU); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.ellipse(sx * r * 0.36, -r * 0.18, r * 0.05, r * 0.1, 0, 0, TAU); c.fill(); }
-        break;
-      }
-      case 'eleph': {                       // éléphant multicolore, trompe qui se balance
-        const sw = Math.sin(T * 4) * 0.12;
-        for (const sx of [-1, 1]) {                                          // grandes oreilles dégradées
-          const g = c.createLinearGradient(sx * r * 0.5, -r, sx * r * 1.5, r * 0.6); g.addColorStop(0, '#ff6ad5'); g.addColorStop(1, '#7a5cff');
-          c.fillStyle = g; c.save(); c.translate(sx * r * 0.95, -r * 0.1); c.rotate(sx * Math.sin(T * 3) * 0.06); c.beginPath(); c.ellipse(0, 0, r * 0.62, r * 0.85, sx * 0.15, 0, TAU); c.fill(); c.restore();
-        }
-        const g2 = c.createLinearGradient(0, -r, 0, r); g2.addColorStop(0, '#6ad0ff'); g2.addColorStop(1, '#4f7dff');
-        c.fillStyle = g2; c.beginPath(); c.arc(0, -r * 0.1, r * 0.85, 0, TAU); c.fill();
-        c.save(); c.translate(0, r * 0.2); c.rotate(sw); c.fillStyle = '#4f9bff';                  // trompe
-        c.beginPath(); c.moveTo(-r * 0.24, 0); c.quadraticCurveTo(-r * 0.3, r * 0.9, r * 0.05, r * 1.1); c.quadraticCurveTo(r * 0.3, r * 1.2, r * 0.32, r * 0.85); c.quadraticCurveTo(r * 0.12, r * 0.85, r * 0.2, 0); c.closePath(); c.fill();
-        c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = r * 0.05; for (const y of [0.3, 0.55, 0.8]) { c.beginPath(); c.moveTo(-r * 0.2, r * y); c.lineTo(r * 0.14, r * y); c.stroke(); } c.restore();
-        c.fillStyle = '#fff'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.34, -r * 0.3, r * 0.16, 0, TAU); c.fill(); }
-        c.fillStyle = '#111'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.34, -r * 0.28, r * 0.08, 0, TAU); c.fill(); }
-        c.fillStyle = '#ffe14a'; c.beginPath(); c.arc(0, -r * 0.78, r * 0.12, 0, TAU); c.fill();     // petit point doré sur le front
-        break;
-      }
-      case 'fist': {                        // poing fermé qui monte
-        const sk = '#ffc99a', sh = '#e9a572';
-        c.fillStyle = sk; c.beginPath(); c.roundRect(-r * 0.78, -r * 0.2, r * 1.56, r * 1.15, r * 0.3); c.fill();     // paume
-        c.strokeStyle = sh; c.lineWidth = r * 0.07;
-        for (let i = 0; i < 4; i++) {                                         // phalanges
-          const x = -r * 0.6 + i * r * 0.4; c.fillStyle = sk; c.beginPath(); c.roundRect(x - r * 0.2, -r * 0.95, r * 0.4, r * 0.95, r * 0.2); c.fill(); c.stroke();
-          c.beginPath(); c.moveTo(x - r * 0.12, -r * 0.15); c.lineTo(x + r * 0.12, -r * 0.15); c.stroke();
-        }
-        c.fillStyle = sk; c.save(); c.translate(-r * 0.78, r * 0.45); c.rotate(-0.5); c.beginPath(); c.roundRect(-r * 0.3, -r * 0.2, r * 0.6, r * 0.85, r * 0.28); c.fill(); c.stroke(); c.restore();   // pouce
-        break;
-      }
-      case 'fish': {                        // poisson qui nage vers le haut, queue qui bat
-        const wag = Math.sin(T * 10) * 0.5;
-        c.save(); c.translate(0, r * 0.75); c.rotate(wag);
-        c.beginPath(); c.moveTo(0, 0); c.lineTo(-r * 0.85, r * 1.2); c.quadraticCurveTo(0, r * 0.8, r * 0.85, r * 1.2); c.closePath();
-        c.fillStyle = '#ff8a3d'; c.fill(); c.restore();
-        for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * r * 0.8, r * 0.1, r * 0.45, r * 0.18, sx * (0.6 + Math.sin(T * 10) * 0.2), 0, TAU); c.fillStyle = '#ffb36b'; c.fill(); }
-        c.beginPath(); c.ellipse(0, 0, r * 0.72, r * 1.05, 0, 0, TAU);
-        const g = c.createLinearGradient(-r, 0, r, 0); g.addColorStop(0, '#ff6a1a'); g.addColorStop(0.5, '#ffb04a'); g.addColorStop(1, '#ff6a1a');
-        c.fillStyle = g; c.fill();
-        c.strokeStyle = '#fff'; c.lineWidth = r * 0.16;                     // rayures façon poisson-clown
-        for (const y of [-0.45, 0.25]) { c.beginPath(); c.ellipse(0, y * r, r * 0.68, r * 0.14, 0, Math.PI, TAU); c.stroke(); }
-        c.fillStyle = '#fff'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.36, -r * 0.7, r * 0.17, 0, TAU); c.fill(); }
-        c.fillStyle = '#111'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * r * 0.38, -r * 0.74, r * 0.09, 0, TAU); c.fill(); }
         break;
       }
       case 'disco': {                       // vraie boule à miroirs : facettes carrées sur une sphère, en perspective, éclairées et qui reflètent
@@ -1762,7 +1565,7 @@ const SkinArt = {
   thumb(s) {                                // vignette pour la boutique
     if (this.thumbs[s.id]) return this.thumbs[s.id];
     const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
-    x.translate(48, s.art === 'sperm' ? 30 : 48); this.draw(x, s, s.art === 'sperm' ? 16 : s.art === 'rugby' ? 26 : s.art === 'saturn' ? 24 : s.art === 'dino' || s.art === 'fish' ? 22 : s.art === 'eleph' ? 28 : s.art === 'fist' ? 30 : 34, 0.3);
+    x.translate(48, s.art === 'sperm' ? 30 : 48); this.draw(x, s, s.art === 'sperm' ? 16 : 34, 0.3);
     return (this.thumbs[s.id] = c.toDataURL());
   },
 };
@@ -1782,12 +1585,12 @@ function grant(r) { if (r.crystals) save.crystals += r.crystals; if (r.skin) unl
 
 /* ------------------------- Niveau du joueur --------------------------- */
 const xpNeed = l => CFG.XP_BASE + CFG.XP_STEP * (l - 1);
-const LEVEL_UNLOCKS = { 5: ['wave', 'sonar'], 10: ['orb', 'aurum'] };
+const LEVEL_UNLOCKS = { 5: ['wave', 'sonar'] };
 function addXP(xp, events) {
   save.xp += xp;
   while (save.xp >= xpNeed(save.level)) {
     save.xp -= xpNeed(save.level); save.level++;
-    const r = { crystals: 3 + save.level }; if (LEVEL_UNLOCKS[save.level]) r.skin = LEVEL_UNLOCKS[save.level];
+    const r = { crystals: Math.round((3 + save.level) / 2) }; if (LEVEL_UNLOCKS[save.level]) r.skin = LEVEL_UNLOCKS[save.level];
     events.push(`${ico('star')} Niveau ${save.level} : ${grant(r)}`);
   }
 }
@@ -1812,7 +1615,7 @@ const weekDaysLeft = () => 7 - ((dayNum() + 3) % 7);
 function ensureWeek() {
   const id = weekNum(); if (save.week && save.week.id === id) return;
   const types = Object.keys(WEEKLY).sort(() => Math.random() - 0.5).slice(0, 3);
-  save.week = { id, quests: types.map(t => { const gi = Math.floor(Math.random() * WEEKLY[t].goals.length); return { type: t, goal: WEEKLY[t].goals[gi], prog: 0, reward: 50 + gi * 20, done: false }; }) };
+  save.week = { id, quests: types.map(t => { const gi = Math.floor(Math.random() * WEEKLY[t].goals.length); return { type: t, goal: WEEKLY[t].goals[gi], prog: 0, reward: 25 + gi * 10, done: false }; }) };
 }
 function progressWeek(r, run, events) {
   ensureWeek();
@@ -1864,7 +1667,7 @@ function updateStreak(events) {
 }
 
 /* ------------------------- Fragments & succès ------------------------- */
-const FRAG_REWARDS = { 10: { skin: ['orb', 'fragment'] }, 20: { skin: ['wave', 'spectral'] }, 30: { crystals: 150 } };
+const FRAG_REWARDS = { 10: { crystals: 25 }, 20: { skin: ['wave', 'spectral'] }, 30: { crystals: 75 } };
 const ACHIEVEMENTS = [
   { id: 'first',   name: 'Premier frisson',         desc: 'Frôler un obstacle',              test: r => r.grazes >= 1 },
   { id: 'combo10', name: 'Virtuose',                desc: 'Combo de 10 frôlements',          test: r => r.maxCombo >= 10 },
@@ -2080,14 +1883,15 @@ const AudioSys = {
   // App Android : le morceau est lu en flux (balise audio branchée sur le filtre) au lieu d'être décodé en entier en mémoire
   // (3 min 12 décodées = ~68 Mo et plusieurs secondes de calcul au lancement, ce qui faisait saccader les petits téléphones).
   stream: (() => { try { return /[?&]stream/.test(location.search) || !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch (e) { return false; } })(),
-  loadSong() {
-    if (this.stream) { this.songState = 'stream'; if (this._hadMusic) this.startEl(); return; }
-    if (this.songState !== 'idle') return; this.songState = 'loading';
+  // 1) les octets du morceau : incorporés (<script id="songData">) ou fichier à côté. Téléchargés dès l'ouverture de la page
+  //    (pendant l'écran de chargement), avec la progression pour la jauge.
+  dl: 0,
+  prefetch() {
+    if (this.stream || this.bytesP) return this.bytesP;
     const note = (k, e) => { this.songErr = (this.songErr ? this.songErr + ' | ' : '') + k + ': ' + String(e && e.message || e || '?').slice(0, 50); };
-    const bad = () => { if (this.songState !== 'loading') return; this.songState = 'failed'; this.songTry = (this.songTry || 0) + 1;
-      if (this.songTry < 3) setTimeout(() => { if (this.songState === 'failed') { this.songState = 'idle'; this.loadSong(); } }, 1500 * this.songTry); };
-    // 1) les octets du morceau : incorporés (<script id="songData">) ou fichier à côté (fetch, puis XHR en secours)
-    const getBytes = () => new Promise((res, rej) => {
+    const got = b => { this.dl = 1; return b; };
+    return (this.bytesP = new Promise((res0, rej) => {
+      const res = b => res0(got(b));
       const el = document.getElementById('songData');
       if (el) {   // décodage base64 natif, hors du fil principal ; repli atob si fetch(data:) n'est pas permis
         const viaAtob = () => { try { const bin = atob(el.textContent), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); res(u.buffer); } catch (e) { rej(e); } };
@@ -2096,12 +1900,31 @@ const AudioSys = {
       }
       const url = window.ECHO_SONG_URL; if (!url) return rej('no file');
       const xhr = () => { try { const x = new XMLHttpRequest(); x.open('GET', url); x.responseType = 'arraybuffer';
+        x.onprogress = e => { if (e.total) this.dl = Math.min(0.99, e.loaded / e.total); };
         x.onload = () => x.response && x.response.byteLength > 1000 ? res(x.response) : rej('xhr ' + x.status); x.onerror = () => rej('xhr error'); x.send(); } catch (e) { rej(e); } };
-      try { fetch(url).then(r => { if (!r.ok) throw 'http ' + r.status; return r.arrayBuffer(); }).then(res).catch(e => { note('fetch', e); xhr(); }); } catch (e) { note('fetch', e); xhr(); }
-    });
+      try {
+        fetch(url).then(r => {
+          if (!r.ok) throw 'http ' + r.status;
+          const tot = +r.headers.get('content-length') || 0; if (!r.body || !r.body.getReader || !tot) return r.arrayBuffer();
+          const rd = r.body.getReader(), parts = []; let n = 0;
+          const pump = () => rd.read().then(({ done, value }) => {
+            if (done) { const u = new Uint8Array(n); let o = 0; for (const q of parts) { u.set(q, o); o += q.length; } return u.buffer; }
+            parts.push(value); n += value.length; this.dl = Math.min(0.99, n / tot); return pump();
+          });
+          return pump();
+        }).then(res).catch(e => { note('fetch', e); xhr(); });
+      } catch (e) { note('fetch', e); xhr(); }
+    })).catch(e => { this.bytesP = null; this.dl = 0; throw e; });
+  },
+  loadSong() {
+    if (this.stream) { this.songState = 'stream'; if (this._hadMusic) this.startEl(); return; }
+    if (this.songState !== 'idle') return; this.songState = 'loading';
+    const note = (k, e) => { this.songErr = (this.songErr ? this.songErr + ' | ' : '') + k + ': ' + String(e && e.message || e || '?').slice(0, 50); };
+    const bad = () => { if (this.songState !== 'loading') return; this.songState = 'failed'; this.songTry = (this.songTry || 0) + 1;
+      if (this.songTry < 3) setTimeout(() => { if (this.songState === 'failed') { this.songState = 'idle'; this.loadSong(); } }, 1500 * this.songTry); };
     // 2) le décodage : pleine qualité d'abord ; si la mémoire manque, de plus en plus léger
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) { note('audio', 'none'); return bad(); }
-    getBytes().then(bytes => {
+    this.prefetch().then(bytes => {
       const rates = [44100, 32000, 22050];
       const tryRate = i => {
         if (i >= rates.length) return bad();
@@ -2254,6 +2077,26 @@ const FpsBox = {
     this.t = 0; this.n = 0; this.worst = 0;
   },
 };
+// Si les images arrivent en retard pendant la partie, on retire d'abord le décor pur (poussière, faisceaux, gouttes, sable…),
+// un cran toutes les 0,4 s ; quand c'est de nouveau fluide pendant 4 s, on les remet un par un. Le gameplay ne change jamais.
+// Niveau 1 : poussière, faisceaux, bulles, moitié des traits du turbo   Niveau 2 : + nouvelles taches, sable, 1 particule sur 2
+// Niveau 3 : + plus aucune tache dessinée, 3 particules sur 4 retirées
+const Shed = {
+  lv: 0, acc: 0, n: 0, good: 0,
+  base() { return Q.tier >= TIERS.length - 1 ? 1 : 0; },             // qualité la plus légère : décor réduit d'office
+  tick(dt) {
+    if (state !== 'play' || dt > 0.25) { this.acc = 0; this.n = 0; return; }
+    if (this.lv < this.base()) this.lv = this.base();
+    this.acc += dt; this.n++;
+    if (this.acc < 0.4) return;
+    const avg = this.acc / this.n, tgt = PACE.div / PACE.hz; this.acc = 0; this.n = 0;
+    if (avg > tgt * 1.18) { this.good = 0; if (this.lv < 3) this.lv++; }
+    else if (avg < tgt * 1.05) { if (++this.good >= 10 && this.lv > this.base()) { this.lv--; this.good = 0; } }
+    else this.good = 0;
+  },
+  newRun() { this.lv = Math.max(this.base(), this.lv - 1); this.good = 0; },
+  keep(k) { return this.lv < 2 || Math.random() >= (this.lv >= 3 ? 0.75 : 0.5); },   // garde-t-on cette particule de décor ?
+};
 const Q = {
   mode: save.quality || 'auto',
   tier: 0, acc: 0, n: 0, cool: 2, good: 0, ceiling: 0,
@@ -2269,7 +2112,7 @@ const Q = {
   // Seules exceptions (sans aucun gel) : passer à une cadence régulière plus basse (45 ou 30 images/s).
   run: { t: 0, n: 0, slow: 0 }, emerg: 0, emDone: false,
   track(dt) {
-    FpsBox.tick(dt);
+    FpsBox.tick(dt); Shed.tick(dt);
     if (dt > 0.25) { this.acc = 0; this.n = 0; return; }       // onglet en pause : on ignore
     const cap = PACE.hz / PACE.div, playing = state === 'play';
     if (playing) { const r = this.run; r.t += dt; r.n++; if (dt > 1.6 / cap) r.slow++; }
@@ -2347,11 +2190,13 @@ const Bench = {
   apply(ms) {
     if (ms == null || Q.mode !== 'auto') return;
     let t = BENCH_MS.findIndex(v => ms < v); if (t < 0) t = TIERS.length - 1;
-    Bench.ms = ms; Q.ceiling = t; Q.cool = 2; Q.good = 0;
+    Bench.ms = ms; Q.ceiling = t;
+    if (save.autoTier != null && save.autoTier > t) t = save.autoTier;   // ce téléphone a déjà prouvé qu'il lui faut plus léger : on garde Q.cool = 2; Q.good = 0;
     // Le test mesure une scène calme ; une rafale (ondes, frôlements, fumée colorée) coûte 2 à 3 fois plus.
     // Sur téléphone on démarre donc un cran en dessous : le jeu remonte tout seul s'il tient 60 images/s pendant 15 s.
     if (t !== Q.tier) Q.set(t); else { save.autoTier = t; persist(); }
-    if (t === TIERS.length - 1 && save.pace30 && ms > BENCH_MS[BENCH_MS.length - 1] * 1.6) PACE.force30 = true;   // téléphone très modeste déjà vu : cadence 30 dès le départ
+    if (t === TIERS.length - 1 && save.pace30 && ms > BENCH_MS[BENCH_MS.length - 1] * 2.5) PACE.force30 = true;   // seulement si ce téléphone n'a vraiment pas tenu mieux   // téléphone très modeste : 30 images/s régulières dès le départ (plus fluide qu'un 40-50 irrégulier)
+    if (PACE.force30 && !PACE.samples) PACE.div = Math.max(1, Math.round(PACE.hz / 30));
     else if (t < TIERS.length - 1) delete save.pace30;
   },
 };
@@ -2362,6 +2207,7 @@ function hyp(x, y) { return Math.sqrt(x * x + y * y); }
 // (moins de ménage mémoire, donc moins de petits gels irréguliers sur les téléphones modestes).
 const PART_POOL = [];
 function addPart(arr, x, wy, vx, vy, life, max, rgb, s) {
+  if (Shed.lv >= 2 && !Shed.keep()) return;
   const p = PART_POOL.pop() || { x: 0, wy: 0, vx: 0, vy: 0, life: 0, max: 1, rgb: '', s: 1, _pool: true };
   p.x = x; p.wy = wy; p.vx = vx; p.vy = vy; p.life = life; p.max = max; p.rgb = rgb; p.s = s; arr.push(p);
 }
@@ -2417,6 +2263,7 @@ const ctx = cvs.getContext('2d');   // transparent : la couche WebGL peut se tro
    Repli automatique sur l'ancien dessin si WebGL est absent ou perdu.
    ===================================================================== */
 let CSS_W = 0;   // largeur affichée du jeu, mémorisée à chaque redimensionnement
+const HUD_EL = document.getElementById('hud'), MENU_EL = document.getElementById('menu');
 const GLR = {
   ok: false, on: false, gl: null, c: null, cap: 48000, n: 0, nBg: 0, M: null, F: 10,
   init() {
@@ -2629,6 +2476,7 @@ function resize() {
   }
   DPR = Math.min(window.devicePixelRatio || 1, Q.fx.dpr);
   document.documentElement.classList.toggle('lite', Q.fx.name === 'LITE');
+  document.documentElement.classList.toggle('noblur', Q.tier >= 3);
   LOFX = Q.tier >= 3;   // MIN et LITE : sous-couches discrètes des effets allégées
   document.documentElement.classList.toggle('noblur', IS_MOBILE || Q.tier > 0);
   cvs.style.width = cw + 'px'; cvs.style.height = ch + 'px';
@@ -2707,7 +2555,13 @@ const Color = {
     if (nk !== bgKey) { bgKey = nk; bgCols = [b0, b1, b2]; bgGrad = ctx.createLinearGradient(0, 0, 0, H); bgGrad.addColorStop(0, `rgb(${b0})`); bgGrad.addColorStop(0.5, `rgb(${b1})`); bgGrad.addColorStop(1, `rgb(${b2})`); }
     // L'interface DOM (logo, boutons, anneaux) suit la palette — throttlé, hors partie
     const now = performance.now();
-    if (now - this.cssT > (state === 'play' ? 250 : 120)) { this.cssT = now; const wv = rgbStr(this.cur.wave); if (wv !== this.cssW) { this.cssW = wv; document.documentElement.style.setProperty('--w', wv); } }
+    if (now - this.cssT > (state === 'play' ? 250 : 120)) {
+      this.cssT = now; const wv = rgbStr(this.cur.wave);
+      // Couleur de l'interface : posée sur la racine, elle faisait recalculer TOUTE la page (menus cachés compris, ~33 ms sur
+      // petit téléphone) à chaque palier. En partie, seule l'interface de jeu la reçoit (~1 ms) ; la racine suit hors partie.
+      if (wv !== this.hudW) { this.hudW = wv; HUD_EL.style.setProperty('--w', wv); }
+      if (state !== 'play' && wv !== this.cssW) { this.cssW = wv; document.documentElement.style.setProperty('--w', wv); }
+    }
   },
 };
 function applySkins() {
@@ -2767,11 +2621,12 @@ function newRun(mode) {
 // Statistiques anonymes (Firebase Analytics) : actives uniquement dans l'application Android, jamais sur le site web
 function track(n, p) { try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.nativePromise) Capacitor.nativePromise('FirebaseAnalytics', 'logEvent', { name: n, params: p || {} }).catch(() => {}); } catch (e) {} }
 function startRun(mode) {
+  Shed.newRun();
   AudioSys.init(); AudioSys.startMusic();
   if (SIDE !== (mode === 'side')) { SIDE = mode === 'side'; resize(); }
   G = newRun(mode || 'normal');
   track('run_start', { mode: G.mode });
-  if (G.tuto) G.nextY += CFG.TUTO_EXTRA;
+  if (G.tuto || (!save.tutoEn && G.mode === 'normal')) G.nextY += CFG.TUTO_EXTRA;
   G.mixRng = mulberry32(G.seed ^ 0x5bd1e995); G.target = newTarget(G);
   if (DECORS[G.decor].ground) AudioSys.rumble();
   Sand.reset();
@@ -2903,14 +2758,18 @@ function spawnAhead() {
    ===================================================================== */
 // Tutoriel (1re partie, puis une fois après deux échecs) : le jeu passe au ralenti et une main explique
 //   drag → « glisse » · tap0 → « tape l'écran » · tap → obstacle qui approche · danger → on va le toucher · ok → bravo
-const tutoSlow = g => g.tuto === 'nudge' ? false : g.tuto === 'drag' || g.tuto === 'tap0' || g.tuto === 'tap' || g.tuto === 'danger';
-function tutoDragDone(g) { g.tuto = g.tutoTap && g.wavesUsed === 0 ? 'tap0' : null; if (g.tuto) g.energy = Math.max(g.energy, CFG.SONAR_COST + 5); }
+const tutoSlow = g => g.tuto === 'nudge' ? false : g.tuto === 'drag' || g.tuto === 'energy' || g.tuto === 'tap0' || g.tuto === 'tap' || g.tuto === 'danger';
+function startEnergyTuto(g) { g.tuto = 'energy'; g.tutoEnT = CFG.TUTO_ENERGY_T; if (!save.tutoEn) { save.tutoEn = 1; persist(); } }
+function tutoDragDone(g) { startEnergyTuto(g); }   // 1re partie : on montre la jauge d'énergie
+function tutoEnergyDone(g) { g.tuto = g.tutoTap && g.wavesUsed === 0 ? 'tap0' : null; if (g.tuto) g.energy = Math.max(g.energy, CFG.SONAR_COST + 5); }
 function tutoStep(g, dt) {
+  if (!g.tuto && !save.tutoEn && g.mode === 'normal' && !g.demo && !g.intro && g.T > 0.8) { startEnergyTuto(g); return; }   // jauge jamais expliquée : une fois
   if (g.tuto === 'nudge') { if (g.T - g.lastSonar < 0.3 || (g.tutoOb && (g.tutoOb.passed || g.tutoOb.bottom - g.dist < -5))) g.tuto = null; return; }
   if (!g.tuto && !g.tutoTap && save.runs < CFG.HELP_RUNS && (g.nudges || 0) < CFG.HELP_NUDGES && g.T - g.lastSonar > CFG.HELP_IDLE + 1) {   // main fantôme : il a oublié de taper
     const nx = g.obs.find(o => !o.passed && o.bottom - g.dist > 0 && !o.nudged);
     if (nx && nx.bottom - g.dist < CFG.TUTO_NEAR) { nx.nudged = true; g.nudges = (g.nudges || 0) + 1; g.tuto = 'nudge'; g.tutoOb = nx; return; }
   }
+  if (g.tuto === 'energy') { g.tutoEnT -= dt; if (g.tutoEnT <= 0) tutoEnergyDone(g); return; }
   if (g.tuto === 'ok') { g.tutoOkT -= dt; if (g.tutoOkT <= 0) g.tuto = null; }
   if (!g.tutoTap || g.tuto === 'drag' || g.tuto === 'tap0') return;
   const next = g.obs.find(o => !o.passed && o.bottom - g.dist > -10);
@@ -2928,9 +2787,9 @@ function sonar(free, opts) {
   const g = G;
   if (!free) {
     if (g.T - g.lastSonar < CFG.SONAR_COOLDOWN) return;
-    if (g.energy < CFG.SONAR_COST) { AudioSys.empty(); g.energyFlash = 1; vibrate(12); g.toast = { txt: "Plus d'énergie : attrape les ◆", life: 1.2, rgb: dangerRGB }; return; }
+    if (g.energy < CFG.SONAR_COST) { AudioSys.empty(); g.energyFlash = 1; vibrate(12); g.toast = { txt: "Plus d'énergie : attrape les cristaux", life: 1.2, rgb: dangerRGB }; return; }
     g.energy -= CFG.SONAR_COST; g.wavesUsed++;
-    if (!save.energyTip && g.energy < CFG.SONAR_COST * 2) { save.energyTip = 1; persist(); g.toast = { txt: 'Ramasse les ◆ pour recharger ton sonar', life: 2.6, rgb: CFG.AMBER }; }
+    if (!save.energyTip && g.energy < CFG.SONAR_COST * 2) { save.energyTip = 1; persist(); g.toast = { txt: 'Ramasse les cristaux pour recharger ton énergie', life: 2.6, rgb: CFG.AMBER }; }
     if (g.tuto === 'tap0' || g.tuto === 'tap' || g.tuto === 'danger') { g.tuto = 'ok'; g.tutoOkT = 1.8; }
     vibrate(CFG.VIB_TAP);
   }
@@ -2965,7 +2824,7 @@ function graze(ob) {
   AudioSys.graze(g.combo);
   // Couleur : peinture + tourbillon de fumée + trace dans le tableau
   const gc = g.combo >= CFG.PRISM_COMBO ? hslRGB(g.prismHue + g.combo * 40) : (g.combo % 2 ? waveRGB : dangerRGB);
-  g.splats.push(makeSplat(ob.nx, ob.ny, gc, 9 + Math.min(g.combo, 10) * 1.6)); if (g.splats.length > 40) g.splats.shift();
+  if (Shed.lv < 2) { g.splats.push(makeSplat(ob.nx, ob.ny, gc, 9 + Math.min(g.combo, 10) * 1.6)); if (g.splats.length > 40) g.splats.shift(); }
   Fluid.splat(ob.nx, sy(ob.ny), gc, 0.6, 16); Fluid.burst(ob.nx, sy(ob.ny), 45, 22, 1.4);
   g.pathEv.push({ t: 'graze', x: g.px, d: g.dist, rgb: gc, c: g.combo });
   Hud.push(g.combo >= 2 ? `FRÔLEMENT ×${g.mult.toFixed(1)}` : 'FRÔLEMENT', `+${pts}`, gc);
@@ -2982,7 +2841,7 @@ function collectItem(it) {
     case 'magnet': g.magnetT = CFG.MAGNET_TIME; break;
     case 'echo':   g.longEcho = CFG.LONG_ECHO_WAVES; break;
     case 'beacon': sonar(true, { beacon: true }); break;
-    case 'rare':   g.rares++; save.crystals += CFG.RARE_VALUE; g.bonus += 25; label = `+${CFG.RARE_VALUE} ◆ RARE`; Hud.push('CRISTAL RARE', '+25', rgb); break;
+    case 'rare':   g.rares++; g.energy = CFG.ENERGY_MAX; g.bonus += 25; label = 'ÉNERGIE MAX'; Hud.push('CRISTAL RARE', '+25', rgb); break;
     case 'boost':
       g.boostT = CFG.BOOST_TIME; g.bonus += CFG.BOOST_BONUS; save.boosters = Math.max(0, (save.boosters || 0) - 1); g.boostPending = 0; persist();
       label = 'VOYAGE DANS LE TEMPS'; g.boostGrace = 0; g.nitroT0 = g.T; g.toast = { txt: 'TURBO ! TU BRISES TOUT', life: 1.6, rgb: '255,90,200', big: true }; AudioSys.nitro(CFG.BOOST_TIME); camKick(CFG.CAM_KICK_BIG * 2); FX.edge = 1; FX.edgeRGB = '255,90,200'; g.events.push(ico('bolt') + ' Turbo ramassé : +' + CFG.BOOST_BONUS + ' points');
@@ -3051,7 +2910,7 @@ function die() {
   const oc = orbRGB(g.T);
   g.splats.push(makeSplat(g.px, g.dist, dangerRGB, 30, Infinity), makeSplat(g.px + 14, g.dist + 8, waveRGB, 20, Infinity), makeSplat(g.px - 12, g.dist - 6, oc, 14, Infinity));
   Fluid.burst(g.px, PY, 130, 70, 0.7); Fluid.splat(g.px, PY, dangerRGB, 2, 34); Fluid.splat(g.px, PY, waveRGB, 1.4, 22);
-  Sand.emit(g.px, PY, [dangerRGB, waveRGB, oc, CFG.AMBER, ...g.path.filter((_, i) => i % 25 === 0).map(p => p.rgb)]);
+  if (Shed.lv < 2) Sand.emit(g.px, PY, [dangerRGB, waveRGB, oc, CFG.AMBER, ...g.path.filter((_, i) => i % 25 === 0).map(p => p.rgb)]);
   g.pathEv.push({ t: 'death', x: g.px, d: g.dist, rgb: dangerRGB, c: 0 });
   g.canRevive = false;   // système de vie désactivé (prototype)
   if (!g.canRevive) setTimeout(() => Rec.finish(), CFG.VIDEO_TAIL_MS);
@@ -3161,11 +3020,11 @@ function update(dt) {
     for (const c of g.crys) {
       if (c.taken || g.demo) continue;
       if (hyp(g.px - c.x, g.dist - c.wy) < PR + CFG.CRYSTAL_R) {
-        c.taken = true; g.crystalsRun++; save.crystals++; seg(g).c++;
+        c.taken = true; g.crystalsRun++; seg(g).c++;   // un cristal ramassé = de l'énergie, pas de monnaie
         g.energy = Math.min(CFG.ENERGY_MAX, g.energy + CFG.CRYSTAL_ENERGY);
         g.bonus += CFG.CRYSTAL_SCORE; g.pop = Math.max(g.pop, 0.6);
         for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, v = 30 + Math.random() * 110; addPart(g.parts, c.x, c.wy, Math.cos(a) * v, Math.sin(a) * v, 0.5, 0.5, CFG.AMBER, 1.6); }
-        Hud.push('CRISTAL', `+${CFG.CRYSTAL_SCORE}`, CFG.AMBER);
+        Hud.push('ÉNERGIE', `+${CFG.CRYSTAL_SCORE}`, CFG.AMBER);
         g.waves.push({ x: c.x, wy: c.wy, t0: g.T, rgb: CFG.AMBER, k: 0.35, soft: true, deco: true });
         FX.edge = Math.max(FX.edge, 0.3); FX.edgeRGB = CFG.AMBER;
         AudioSys.crystal(); vibrate(10);
@@ -3327,20 +3186,29 @@ let cssFX = { b: -1, x: -1, y: -1 };
 function updateCssFX() {                       // logo de l'accueil : pulse + relief (uniquement hors partie)
   if (state === 'play') return;
   const lo = Q.tier >= 2;   // qualité basse : pas de pulsation CSS (chaque changement fait recalculer et redessiner l'interface)
-  const b = lo ? '0' : BEAT.v.toFixed(1), x = lo ? '0' : GYRO.x.toFixed(1), y = lo ? '0' : GYRO.y.toFixed(1), st = document.documentElement.style;
+  const b = lo ? '0' : BEAT.v.toFixed(1), x = lo ? '0' : GYRO.x.toFixed(1), y = lo ? '0' : GYRO.y.toFixed(1), st = MENU_EL.style;   // seulement le menu (avant : toute la page)
   if (b !== cssFX.b) { st.setProperty('--beat', b); cssFX.b = b; }
   if (x !== cssFX.x) { st.setProperty('--gx', x); cssFX.x = x; }
   if (y !== cssFX.y) { st.setProperty('--gy', y); cssFX.y = y; }
 }
 
 /* ---------- Pastille de verre (HUD) ---------- */
-function glassPill(x, y, w, h, r) {
-  rr(x, y, w, h, r);
-  const f = ctx.createLinearGradient(0, y, 0, y + h); f.addColorStop(0, 'rgba(255,255,255,0.11)'); f.addColorStop(1, 'rgba(255,255,255,0.03)');
-  ctx.fillStyle = f; ctx.fill();
-  const s = ctx.createLinearGradient(0, y, 0, y + h); s.addColorStop(0, 'rgba(255,255,255,0.5)'); s.addColorStop(0.45, 'rgba(255,255,255,0.06)'); s.addColorStop(1, 'rgba(255,255,255,0.2)');
-  ctx.strokeStyle = s; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x + r * 0.7, y + 1.5, Math.max(0, w - r * 1.4), 0.8);   // reflet du haut
+const PILL_C = {};
+function glassPillCached(x, y, w, h, r) {
+  const sc = Math.min(3, Math.max(1, S)), key = `${w}x${h}x${r}@${sc}`; let c = PILL_C[key];
+  if (!c) {
+    c = PILL_C[key] = document.createElement('canvas'); c.width = Math.ceil((w + 4) * sc); c.height = Math.ceil((h + 4) * sc);
+    const x2 = c.getContext('2d'); x2.setTransform(sc, 0, 0, sc, 2 * sc, 2 * sc); glassPill(0, 0, w, h, r, x2);
+  }
+  ctx.drawImage(c, x - 2, y - 2, w + 4, h + 4);
+}
+function glassPill(x, y, w, h, r, c = ctx) {
+  rr(x, y, w, h, r, c);
+  const f = c.createLinearGradient(0, y, 0, y + h); f.addColorStop(0, 'rgba(255,255,255,0.11)'); f.addColorStop(1, 'rgba(255,255,255,0.03)');
+  c.fillStyle = f; c.fill();
+  const st = c.createLinearGradient(0, y, 0, y + h); st.addColorStop(0, 'rgba(255,255,255,0.5)'); st.addColorStop(0.45, 'rgba(255,255,255,0.06)'); st.addColorStop(1, 'rgba(255,255,255,0.2)');
+  c.strokeStyle = st; c.lineWidth = 1; c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(x + r * 0.7, y + 1.5, Math.max(0, w - r * 1.4), 0.8);   // reflet du haut
 }
 
 /* =====================================================================
@@ -3470,11 +3338,32 @@ function paintSplat(c, s, cx, cy, pop, age, alpha) {
   c.beginPath(); c.arc(cx - r0 * 0.3, cy - r0 * 0.35, r0 * 0.2, 0, TAU); c.fill();
   c.globalAlpha = 1;
 }
+// Chaque tache (≈20 gouttes) est peinte une fois dans sa propre petite image ; on ne la repeint que quand ses coulures
+// ont avancé d'au moins 1,5 px. À chaque image il ne reste qu'une copie d'image (rien à recalculer).
+function splatBounds(s) {
+  let r = 0, dn = 0;
+  for (const b of s.blobs) r = Math.max(r, Math.abs(b.dx) + b.r, Math.abs(b.dy) + b.r);
+  for (const d of s.drips) { r = Math.max(r, Math.abs(d.dx) + d.w); dn = Math.max(dn, d.max + d.w); }
+  return (s.bb = { r: Math.ceil(r + 2), dn: Math.ceil(Math.max(r, dn) + 2) });
+}
 function drawSplats(list) {
+  let sc = 0;
   for (const s of list) {
-    const age = NOW - s.t0; if (age > s.life) continue;
+    const age = NOW - s.t0;
+    if (age > s.life) { s.spr = null; continue; }
     const y = sy(s.wy); if (y < -80 || y > H + 80) continue;
-    paintSplat(ctx, s, s.x, y, Math.min(1, age / 0.08), age, 0.82 * Math.min(1, (s.life - age) / 0.5));
+    const a = 0.82 * Math.min(1, (s.life - age) / 0.5);
+    if (age < 0.08) { paintSplat(ctx, s, s.x, y, age / 0.08, age, a); continue; }   // éclosion : quelques images en direct
+    if (!sc) { const m = ctx.getTransform(); sc = Math.min(Q.low() ? 1.5 : 2.5, Math.max(1, hyp(m.a, m.b))); }
+    const bb = s.bb || splatBounds(s), da = Math.max(0, age - 0.1);
+    let L = 0; for (const d of s.drips) L += Math.min(d.max, da * d.sp);
+    let c = s.spr;
+    if (!c || Math.abs(c._sc - sc) > sc * 0.15 || L - c._L >= 1.5) {
+      if (!c || Math.abs(c._sc - sc) > sc * 0.15) { c = s.spr = c || document.createElement('canvas'); c.width = Math.ceil(bb.r * 2 * sc); c.height = Math.ceil((bb.r + bb.dn) * sc); c._sc = sc; c._x = c.getContext('2d'); }
+      const x = c._x; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(sc, 0, 0, sc, bb.r * sc, bb.r * sc);
+      paintSplat(x, s, 0, 0, 1, age, 1); c._L = L;
+    }
+    ctx.globalAlpha = a; ctx.drawImage(c, s.x - bb.r, y - bb.r, bb.r * 2, bb.r + bb.dn); ctx.globalAlpha = 1;
   }
 }
 
@@ -3550,12 +3439,12 @@ function takePigment(p) {
 }
 function mixSuccess() {
   const g = G, m = MIXES[g.target];
-  g.mixes++; g.bonus += CFG.MIX_POINTS; save.crystals += CFG.MIX_CRYSTALS; g.pop = 1;
+  g.mixes++; g.bonus += CFG.MIX_POINTS; g.pop = 1;
   Fluid.splat(g.px, PY, m.rgb, 2.2, 40); Fluid.burst(g.px, PY, 90, 45, 0.5);
-  g.splats.push(makeSplat(g.px, g.dist, m.rgb, 22));
+  if (Shed.lv < 2) g.splats.push(makeSplat(g.px, g.dist, m.rgb, 22));
   g.pathEv.push({ t: 'mix', x: g.px, d: g.dist, rgb: m.rgb, c: 0 });
   camKick(CFG.CAM_KICK_BIG); FX.edge = 1; FX.edgeRGB = m.rgb; FX.flash = 0.3; FX.flashRGB = m.rgb; AudioSys.mission(); vibrate([20, 30, 20]);
-  Hud.push(`MÉLANGE ${m.name}`, `+${CFG.MIX_POINTS}`, m.rgb); Hud.push('CRISTAUX', `+${CFG.MIX_CRYSTALS} ◆`, CFG.AMBER);
+  Hud.push(`MÉLANGE ${m.name}`, `+${CFG.MIX_POINTS}`, m.rgb);
   g.pig = []; g.tintT = 1.2;                          // l'orbe garde la couleur du mélange un instant
   g.target = newTarget(g);
   const t = MIXES[g.target];
@@ -3585,7 +3474,7 @@ function drawMixHUD(top, W = CFG.W) {
   const g = G; if (!g.target) return;
   const t = MIXES[g.target], tx = W - 22, ty = top + 44;
   ctx.textAlign = 'right'; ctx.font = `600 9px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillText(T('CIBLE'), W - 35, ty + 3);
-  ctx.save(); ctx.shadowColor = `rgb(${t.rgb})`; ctx.shadowBlur = 10;
+  ctx.save(); if (!Q.low()) { ctx.shadowColor = `rgb(${t.rgb})`; ctx.shadowBlur = 10; }
   ctx.beginPath(); ctx.arc(tx, ty, 8, 0, TAU); ctx.fillStyle = `rgb(${t.rgb})`; ctx.fill(); ctx.restore();
   ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(tx, ty, 8, 0, TAU); ctx.stroke();
   for (let i = 0; i < 2; i++) {
@@ -3607,7 +3496,7 @@ function drawLiquid() {
   const g = G, h = g.liqLevel * H * CFG.LIQUID_MAX_H + Math.sin(Math.min(1, g.liqOver) * Math.PI) * H * 0.16; // reste sous l'orbe
   if (h < 1.5) return;
   const y0 = H - h, prism = g.combo >= CFG.PRISM_COMBO;
-  const surf = () => { for (let x = 0; x <= W; x += 6) ctx.lineTo(x, y0 + Math.sin(x * 0.045 + NOW * 2.6) * 3.5 + Math.sin(x * 0.11 - NOW * 1.7) * 2); };
+  const st = LOFX ? 12 : 6, surf = () => { for (let x = 0; x <= W + st - 1; x += st) ctx.lineTo(x, y0 + Math.sin(x * 0.045 + NOW * 2.6) * 3.5 + Math.sin(x * 0.11 - NOW * 1.7) * 2); };
   ctx.beginPath(); ctx.moveTo(0, H); surf(); ctx.lineTo(W, H); ctx.closePath();
   let gr;
   if (prism) { gr = ctx.createLinearGradient(0, 0, W, 0); for (let i = 0; i <= 4; i++) gr.addColorStop(i / 4, `rgba(${hslRGB(NOW * 60 + i * 70)},0.45)`); }
@@ -3615,7 +3504,7 @@ function drawLiquid() {
   ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fill();
   ctx.beginPath(); ctx.moveTo(0, y0); surf(); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 0.8;
-  for (let i = 0; i < 10; i++) {
+  if (Shed.lv < 1) for (let i = 0; i < 10; i++) {
     const bx = (i * 53.7 + Math.sin(NOW + i) * 10 + W) % W, by = H - ((NOW * (20 + i * 3) + i * 41) % h);
     ctx.beginPath(); ctx.arc(bx, by, 1.2 + (i % 3), 0, TAU); ctx.stroke();
   }
@@ -3629,13 +3518,15 @@ const Sand = {
     const cs = CFG.SAND_CELL; this.cols = Math.ceil(W / cs); this.rows = Math.ceil(H / cs);
     this.heights = new Int16Array(this.cols); this.falling = []; this.any = false;
     this.c.width = this.cols; this.c.height = this.rows; this.x = this.c.getContext('2d'); this.img = this.x.createImageData(this.cols, this.rows);
+    this.out = this.x.createImageData(this.cols, this.rows); this.out32 = new Uint32Array(this.out.data.buffer); this.dirty = true;
   },
   emit(x, y, colors) {
     if (!this.heights) this.reset();
     const n = Q.hi() ? CFG.SAND_GRAINS_HD : CFG.SAND_GRAINS_ECO, cols = colors.map(strRGB);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * TAU, v = 40 + Math.random() * 260, c = cols[(Math.random() * cols.length) | 0], b = 0.75 + Math.random() * 0.4;
-      this.falling.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, c: [c[0] * b, c[1] * b, c[2] * b], delay: Math.random() * 0.45 });
+      const r = Math.min(255, c[0] * b) | 0, g = Math.min(255, c[1] * b) | 0, bl = Math.min(255, c[2] * b) | 0;
+      this.falling.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, c: [r, g, bl], u: (255 << 24 | bl << 16 | g << 8 | r) >>> 0, delay: Math.random() * 0.45 });
     }
   },
   update(dt) {
@@ -3651,20 +3542,29 @@ const Sand = {
           const hc = hts[col], l = col > 0 ? hts[col - 1] : 1e4, r = col < this.cols - 1 ? hts[col + 1] : 1e4;
           if (l < hc - 1 && (r >= hc - 1 || Math.random() < 0.5)) col--; else if (r < hc - 1) col++; else break;
         }
-        if (hts[col] < maxH) { const o = ((this.rows - 1 - hts[col]) * this.cols + col) * 4; px[o] = p.c[0]; px[o + 1] = p.c[1]; px[o + 2] = p.c[2]; px[o + 3] = 255; hts[col]++; this.any = true; }
+        if (hts[col] < maxH) { const o = ((this.rows - 1 - hts[col]) * this.cols + col) * 4; px[o] = p.c[0]; px[o + 1] = p.c[1]; px[o + 2] = p.c[2]; px[o + 3] = 255; hts[col]++; this.any = true; this.dirty = true; }
         p.dead = true;
       }
     }
     this.falling = this.falling.filter(p => !p.dead);
   },
+  // Le sable posé ET les grains qui tombent sont écrits dans une seule petite image (1 pixel = 1 grain),
+  // envoyée en une fois : aucun cercle à dessiner, même avec 600 grains en l'air.
   draw() {
     if (!this.heights) return;
-    if (this.any) {
-      this.x.putImageData(this.img, 0, 0);
-      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(this.c, 0, 0, this.cols * CFG.SAND_CELL, this.rows * CFG.SAND_CELL); ctx.restore();
+    const live = this.falling.length > 0;
+    if (!this.any && !live) return;
+    if (live || this.dirty) {
+      const o = this.out32, cs = CFG.SAND_CELL, cols = this.cols, rows = this.rows;
+      this.out.data.set(this.img.data);
+      for (const p of this.falling) {
+        if (p.delay > 0) continue;
+        const cx = (p.x / cs) | 0, cy = (p.y / cs) | 0;
+        if (cx >= 0 && cx < cols && cy >= 0 && cy < rows) o[cy * cols + cx] = p.u;
+      }
+      this.x.putImageData(this.out, 0, 0); this.dirty = live;
     }
-    const cs = CFG.SAND_CELL;
-    for (const p of this.falling) { if (p.delay > 0) continue; ctx.fillStyle = `rgb(${p.c[0] | 0},${p.c[1] | 0},${p.c[2] | 0})`; ctx.beginPath(); ctx.arc(p.x, p.y, cs * 0.6, 0, TAU); ctx.fill(); }
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(this.c, 0, 0, this.cols * CFG.SAND_CELL, this.rows * CFG.SAND_CELL); ctx.restore();
   },
 };
 
@@ -3811,9 +3711,9 @@ function drawSparkle(x, y, s, a) {
 /* =====================================================================
    RENDU
    ===================================================================== */
-function rr(x, y, w, h, r) {
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); else ctx.rect(x, y, w, h);
+function rr(x, y, w, h, r, c = ctx) {
+  c.beginPath();
+  if (c.roundRect) c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); else c.rect(x, y, w, h);
 }
 const sy = wy => PY - (wy - G.dist);
 
@@ -4075,7 +3975,7 @@ function drawDust(dt, speed, waves, T, yFn) {
   ctx.globalCompositeOperation = 'source-over';
 }
 
-function drawOrb(x, y, T, alpha = 1) {
+function drawOrb(x, y, T, alpha = 1, core = true) {
   const col = orbRGB(T), pulse = 0.5 + 0.5 * Math.sin(T * 6), r = 26 + pulse * 8;
   ctx.globalAlpha = alpha;
   ctx.globalCompositeOperation = 'lighter';
@@ -4087,7 +3987,7 @@ function drawOrb(x, y, T, alpha = 1) {
     ctx.fillStyle = `rgba(${col},0.95)`; ctx.beginPath(); ctx.arc(x + Math.cos(an) * rad, y + Math.sin(an) * rad * 0.85, 1.3, 0, TAU); ctx.fill();
   }
   ctx.globalCompositeOperation = 'source-over';
-  drawOrbCore(x, y, T);
+  if (core) drawOrbCore(x, y, T);
   ctx.globalAlpha = 1;
 }
 // Skins dessinés : quand la boule change de couleur (mélange, palette…), le skin entier se teinte de cette couleur
@@ -4114,7 +4014,10 @@ function drawArtTinted(x, y, T, sk) {
     const base = strRGB(baseOrbRGB(T)); cur = G.orbCol;
     k = clamp(Math.hypot(cur[0] - base[0], cur[1] - base[1], cur[2] - base[2]) / 70, 0, 1);   // fondu doux à l'entrée et à la sortie
   }
-  if (k < 0.02) { ctx.save(); ctx.translate(x, y); SkinArt.draw(ctx, sk, PR + 1.5, T); ctx.restore(); return; }
+  if (k < 0.02) {
+    if (Q.low()) { drawArtCached(x, y, T, sk); return; }
+    ctx.save(); ctx.translate(x, y); SkinArt.draw(ctx, sk, PR + 1.5, T); ctx.restore(); return;
+  }
   const m = ctx.getTransform(), sc = Math.min(Q.low() ? 2 : 3, Math.max(1, hyp(m.a, m.b))), half = artHalf(sk), px = Math.ceil(half * 2 * sc);
   // Recoloration pixel par pixel (petite image, peu coûteux) ; on ne réutilise le résultat que dans la même image
   const ck = tintB._ck, every = Q.low() ? 3 : 1;   // téléphone modeste : recoloration 1 image sur 3   // recalcul à chaque image : sinon les skins animés (ballon qui tourne) sont saccadés
@@ -4139,6 +4042,20 @@ function drawArtTinted(x, y, T, sk) {
   tintBx.setTransform(1, 0, 0, 1, 0, 0); tintBx.putImageData(img, 0, 0);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(tintB, x - half, y - half, half * 2, half * 2);
+}
+// Téléphone modeste : le skin (disco = ~150 facettes) est redessiné dans une petite image 20 fois par seconde au plus,
+// puis simplement recopié aux autres images (comme les « sprites » des jeux natifs).
+const ART_C = document.createElement('canvas'), ART_X = ART_C.getContext('2d');
+function drawArtCached(x, y, T, sk) {
+  const m = ctx.getTransform(), sc = Math.min(3, Math.max(2, hyp(m.a, m.b) * 1.5)), half = artHalf(sk), px = Math.ceil(half * 2 * sc), ck = ART_C._ck;
+  if (!ck || ck.id !== sk.id || ART_C.width !== px || NOW - ck.t >= 1 / 20 || NOW < ck.t) {
+    if (ART_C.width !== px) { ART_C.width = px; ART_C.height = px; }
+    ART_X.setTransform(1, 0, 0, 1, 0, 0); ART_X.clearRect(0, 0, px, px);
+    ART_X.setTransform(sc, 0, 0, sc, px / 2, px / 2); SkinArt.draw(ART_X, sk, PR + 1.5, T);
+    ART_C._ck = { id: sk.id, t: NOW };
+  }
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(ART_C, x - half, y - half, half * 2, half * 2);
 }
 // Table de teintes (256 niveaux de luminosité → couleur), recalculée seulement quand la couleur change
 let _lutKey = '', _lut = null;
@@ -4189,22 +4106,28 @@ function drawNitroFlame(T) {
   ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, PR * 3.2, 0, TAU); ctx.fill();
   ctx.restore();
 }
+// Images préparées une fois : un trait en dégradé (2 couleurs) et un bord brûlant
+const NITRO_SPR = (() => {
+  const line = c => { const v = document.createElement('canvas'); v.width = 4; v.height = 64; const x = v.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 64);
+    g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(1, `rgba(${c},1)`); x.fillStyle = g; x.fillRect(0, 0, 4, 64); return v; };
+  const e = document.createElement('canvas'); e.width = 64; e.height = 1; const ex = e.getContext('2d'), eg = ex.createLinearGradient(0, 0, 64, 0);
+  eg.addColorStop(0, 'rgba(255,70,200,1)'); eg.addColorStop(1, 'rgba(255,70,200,0)'); ex.fillStyle = eg; ex.fillRect(0, 0, 64, 1);
+  return { a: line('120,220,255'), b: line('255,120,220'), edge: e };
+})();
 function drawNitroScreen(T) {
   const g = G, k = nitroK(g), t = T - (g.nitroT0 || 0);
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-  for (const L of NITRO_LINES) {                                   // lignes de vitesse qui fusent vers le bas
+  for (let li = 0; li < (Shed.lv >= 2 ? 0 : NITRO_LINES.length); li += Shed.lv >= 1 ? 2 : 1) {   // lignes de vitesse qui fusent vers le bas
+    const L = NITRO_LINES[li];
     const y = ((L.y + t * L.v) % 1.3 - 0.15) * H, len = L.l * H * k, x = L.x * W;
-    const far = Math.abs(x - W / 2) / (W / 2); if (far < 0.18) continue;   // le centre reste lisible
-    const gr = ctx.createLinearGradient(0, y, 0, y + len), c = L.c < 0.5 ? '120,220,255' : '255,120,220';
-    gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(1, `rgba(${c},${0.55 * k * far})`);
-    ctx.strokeStyle = gr; ctx.lineWidth = L.w; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + len); ctx.stroke();
+    const far = Math.abs(x - W / 2) / (W / 2); if (far < 0.18 || len < 1) continue;   // le centre reste lisible
+    ctx.globalAlpha = Math.min(1, 0.55 * k * far); ctx.drawImage(L.c < 0.5 ? NITRO_SPR.a : NITRO_SPR.b, x - L.w / 2, y, L.w, len);
   }
   const pul = 0.75 + 0.25 * Math.sin(T * 18);                       // bords de l'écran qui brûlent
-  for (const side of [0, 1]) {
-    const gx = side ? W : 0, eg = ctx.createLinearGradient(gx, 0, side ? W - 46 : 46, 0);
-    eg.addColorStop(0, `rgba(255,70,200,${0.45 * k * pul})`); eg.addColorStop(1, 'rgba(255,70,200,0)');
-    ctx.fillStyle = eg; ctx.fillRect(side ? W - 46 : 0, 0, 46, H);
-  }
+  ctx.globalAlpha = Math.min(1, 0.45 * k * pul);
+  ctx.drawImage(NITRO_SPR.edge, 0, 0, 46, H);
+  ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(NITRO_SPR.edge, 0, 0, 46, H); ctx.restore();
+  ctx.globalAlpha = 1;
   if (t < 0.5) {                                                   // onde de choc au démarrage
     const r = t / 0.5;
     ctx.strokeStyle = `rgba(255,255,255,${(1 - r) * 0.8})`; ctx.lineWidth = 6 * (1 - r) + 1;
@@ -4248,12 +4171,21 @@ function drawGhostAndRecord() {
   // (le cercle fantôme de la partie précédente a été supprimé)
 }
 
+const GLR_WHITE = [1, 1, 1];
 function drawParticles() {
   const g = G;
   ctx.globalCompositeOperation = 'lighter';
   let lastRgb = null; const gl = GLR.on; if (gl) GLR.mat();
   for (const p of g.parts) {
     const y = sy(p.wy), a = clamp(p.life / p.max, 0, 1);
+    if (p.shard && gl) {                      // éclat de verre : deux triangles sur la carte graphique (bord clair + verre teinté)
+      const k = p.s * 1.8, cs = Math.cos(p.rot), sn = Math.sin(p.rot);
+      const X = (u, v) => p.x + u * cs - v * sn, Y = (u, v) => y + u * sn + v * cs;
+      const x0 = X(0, -k * 1.4), y0 = Y(0, -k * 1.4), x1 = X(k, k * 0.8), y1 = Y(k, k * 0.8), x2 = X(-k * 0.8, k * 0.6), y2 = Y(-k * 0.8, k * 0.6);
+      GLR.tri(x0, y0, a * 0.45, x1, y1, a * 0.45, x2, y2, a * 0.45, GLR_WHITE);
+      GLR.tri(x0, y0, a * 0.35, x1, y1, a * 0.35, x2, y2, a * 0.35, rgbf(p.rgb));
+      continue;
+    }
     if (p.shard) {
       ctx.globalAlpha = 1; lastRgb = null;
       const k = p.s * 1.8;
@@ -4283,11 +4215,16 @@ function drawHUD() {
 function drawHUDIn(HW, top) {
   const g = G;
   // Pastille de la cible (les textes sont dans le HUD DOM)
-  if (g.target) glassPill(HW - 78, top + 31, 68, 52, 16);
+  if (g.target) glassPillCached(HW - 78, top + 31, 68, 52, 16);
 
   // Énergie : un segment = une onde
   const n = Math.floor(CFG.ENERGY_MAX / CFG.SONAR_COST), sw = 16, gap = 4, tot = n * sw + (n - 1) * gap, x0 = HW / 2 - tot / 2, y = top + (SIDE ? 56 : 72);
   const low = g.energy < CFG.SONAR_COST, col = low || g.energyFlash > 0 ? dangerRGB : waveRGB;
+  if (g.tuto === 'energy') {               // tutoriel : cadre lumineux qui pulse autour de la jauge
+    const pu = 0.55 + 0.45 * Math.sin(g.T * 7);
+    ctx.save(); ctx.strokeStyle = `rgba(${waveRGB},${0.5 + 0.5 * pu})`; ctx.lineWidth = 2; ctx.shadowColor = `rgb(${waveRGB})`; ctx.shadowBlur = 10 + 8 * pu;
+    ctx.beginPath(); ctx.roundRect(x0 - 10, y - 9, tot + 20, 21, 10); ctx.stroke(); ctx.restore();
+  }
   for (let i = 0; i < n; i++) {
     const f = clamp((g.energy - i * CFG.SONAR_COST) / CFG.SONAR_COST, 0, 1), x = x0 + i * (sw + gap);
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, y, sw, 3);
@@ -4573,10 +4510,10 @@ function render(dtReal, dtGame) {
   ctx.save(); ctx.translate(ox, oy);
   if (inGame) applyCam(ctx);
   if (inGame) {
-    drawDust(dtGame, state === 'over' ? 20 : G.speed, G.waves, G.T, sy);
+    if (Shed.lv < 1) drawDust(dtGame, state === 'over' ? 20 : G.speed, G.waves, G.T, sy);
     if (DECORS[G.decor].ground) drawGround();
     drawGhostAndRecord();
-    drawSplats(G.splats);
+    if (Shed.lv < 3) drawSplats(G.splats);
     drawCrystals();
     drawPigments();
     drawItems();
@@ -4585,7 +4522,7 @@ function render(dtReal, dtGame) {
     drawParticles();
     drawLiquid();
     if (!G.dead && G.boostT > 0) drawNitroFlame(G.T);
-    if (!G.dead && !(G.invuln > 0 && Math.floor(G.T * 24) % 2)) { const oy = PY + Intro.dy(); drawOrbTrail(G.T); drawOrb(G.px, oy, G.T); drawOrbFX(G.px, oy, G.T); }
+    if (!G.dead && !(G.invuln > 0 && Math.floor(G.T * 24) % 2)) { const oy = PY + Intro.dy(); drawOrbTrail(G.T); drawOrb(G.px, oy, G.T, 1, false); drawOrbFX(G.px, oy, G.T); }
   } else {
     drawDust(dtReal, 30, menuScene.waves, menuScene.t, y => y);
     if (state === 'menu' || state === 'shop' || state === 'quests' || state === 'settings') drawMenuScene(dtReal);
@@ -4593,8 +4530,8 @@ function render(dtReal, dtGame) {
   ctx.restore();
   if (inGame) Sand.draw();
   if (inGame && Q.fx.light) Light.render(ox, oy);
-  if (inGame) { ctx.save(); ctx.translate(ox, oy); applyCam(ctx); drawRays(); ctx.restore(); }
-  if (Q.fx.bloom) Bloom.apply(CFG.BLOOM_HD);
+  if (inGame && Shed.lv < 1) { ctx.save(); ctx.translate(ox, oy); applyCam(ctx); drawRays(); ctx.restore(); }
+  if (Q.fx.bloom && !IS_MOBILE) Bloom.apply(CFG.BLOOM_HD);   // relit l'écran entier à chaque image : bloque la carte graphique des téléphones
   if (Q.fx.flares) { lensFX(); if (inGame) Light.drawFlares(); }
   if (inGame && !G.dead && !(G.invuln > 0 && Math.floor(G.T * 24) % 2)) { ctx.save(); ctx.translate(ox, oy); applyCam(ctx); drawOrbCore(G.px, PY + Intro.dy(), G.T); ctx.restore(); }
   drawKick(dtReal, inGame);
@@ -4699,7 +4636,7 @@ function endRun() {
   advanceMissions(events);
   checkAchievements(r, events);
   persist();
-  lastRun = { palette: PALETTES[g.phase % PALETTES.length].name, score, best, isRecord, daily, time: g.T, grazes: g.grazes, crystals: g.crystalsRun, waves: g.wavesUsed, maxCombo: g.maxCombo, segs: g.segs, art: Art.build(g) };
+  lastRun = { palette: PALETTES[g.phase % PALETTES.length].name, score, best, isRecord, daily, time: g.T, grazes: g.grazes, crystals: g.crystalsRun, waves: g.wavesUsed, maxCombo: g.maxCombo, segs: g.segs, get art() { return this._art || (this._art = Art.build(g)); } };
 
   $('oMode').textContent = daily ? `Défi du ${todayFr()}` : key ? MODES[g.mode].name : '';
   $('oBadge').classList.toggle('show', isRecord && score > 0);
@@ -4709,7 +4646,7 @@ function endRun() {
   $('oNear').textContent = isRecord || prevBest <= 0 ? ''
     : gapPts === 0 ? 'Égalité avec ton record !'
     : gapPts <= Math.max(CFG.NEAR_RECORD_ABS, prevBest * CFG.NEAR_RECORD_PCT) ? `À ${gapPts} point${gapPts > 1 ? 's' : ''} de ton record !` : '';
-  $('oStats').textContent = `${g.T.toFixed(1).replace('.', DEC())} s · ${g.grazes} frôlement${g.grazes > 1 ? 's' : ''} · +${g.crystalsRun} ◆`;
+  $('oStats').textContent = `${g.T.toFixed(1).replace('.', DEC())} s · ${g.grazes} frôlement${g.grazes > 1 ? 's' : ''}`;
   renderMissions($('oMissions'), shown, true, chTitle);
   Road.animate(roadBefore, roadGain);
   const shownEv = events.filter(e => !e.includes('data-i="star"') && !e.includes('data-i="gift"'));
@@ -4917,7 +4854,7 @@ const Hud = {
   root: $('hud'), score: $('hScore'), cry: $('hCry'), cryN: $('hCryN'), cryGain: $('hCryGain'), combo: $('hCombo'), comboN: $('hComboN'),
   mult: $('hMult'), feed: $('hFeed'), toast: $('hToast'), tuto: $('hTuto'), pause: $('hPause'), daily: $('hDaily'),
   on: false, s: -1, c: -1, tst: null, tutoK: undefined, comboT: 0, gain: 0, gainT: 0,
-  reset() { this.fs = 0; this.feed.innerHTML = ''; this.slots = null; this.combo.classList.remove('on'); this.comboT = 0; this.s = -1; this.c = -1; this.tst = null; this.gain = 0; this.gainT = 0; },
+  reset() { this.fs = 0; this.to = this.pd = this.dd = undefined; this.sT = 0; this.feed.innerHTML = ''; this.slots = null; this.combo.classList.remove('on'); this.comboT = 0; this.s = -1; this.c = -1; this.tst = null; this.gain = 0; this.gainT = 0; },
   // Une ligne de gain : « +25 FRÔLEMENT ×2.0 » (s'efface toute seule)
   // 4 lignes préparées une fois puis réutilisées, chacune sur sa propre couche : un nouveau message ne redessine
   // que lui-même (avant : création d'un élément + recalcul de la colonne + 4 halos redessinés à chaque frôlement).
@@ -4950,9 +4887,10 @@ const Hud = {
     if (show !== this.on) { this.on = show; this.root.classList.toggle('on', show); }
     if (!show) return;
     const g = G;
-    const sc = Math.floor(g.score);   // le texte n'est réécrit que quand le nombre affiché change (pas à chaque image)
-    if (sc !== this.s) {
-      this.s = sc; const t = fmt(g.score); this.score.textContent = t;
+    const sc = Math.floor(g.score);   // le texte n'est réécrit que quand le nombre affiché change, et 10 fois par seconde au plus
+    this.sT = (this.sT || 0) - dt;
+    if (sc !== this.s && (this.sT <= 0 || state !== 'play')) {
+      this.s = sc; this.sT = 0.1; const t = fmt(g.score); this.score.textContent = t;
       const fs = t.length <= 3 ? 54 : t.length <= 5 ? 40 : 34;                      // plus de chiffres = police plus petite (ne touche jamais les cristaux)
       if (fs !== this.fs) { this.fs = fs; this.score.style.fontSize = `calc(var(--u) * ${fs}px)`; }
     }
@@ -4970,14 +4908,15 @@ const Hud = {
       this.tst = g.toast;
       if (g.toast) { this.toast.textContent = g.toast.txt; this.toast.className = g.toast.big ? 'big' : ''; this.toast.style.color = `rgb(${g.toast.rgb})`; replayAnim(this.toast); }
     }
-    this.toast.style.opacity = g.toast ? clamp(g.toast.life * 3, 0, 1).toFixed(2) : '0';
+    const to = g.toast ? clamp(g.toast.life * 3, 0, 1).toFixed(2) : '0'; if (to !== this.to) { this.to = to; this.toast.style.opacity = to; }
     const tk = state === 'play' ? g.tuto : null;
     if (tk !== this.tutoK) {
       this.tutoK = tk; this.tuto.style.display = tk ? '' : 'none';
-      const hand = $('tutoHand'); hand.className = 'hand' + (tk && tk !== 'ok' ? ' on ' + (tk === 'drag' ? 'drag' : 'tap') + (tk === 'nudge' ? ' ghost' : '') : '');
-      this.tuto.className = tk === 'danger' ? 'danger' : tk === 'ok' ? 'ok' : '';
+      const hand = $('tutoHand'); hand.className = 'hand' + (tk && tk !== 'ok' && tk !== 'energy' ? ' on ' + (tk === 'drag' ? 'drag' : 'tap') + (tk === 'nudge' ? ' ghost' : '') : '');
+      this.tuto.className = tk === 'danger' ? 'danger' : tk === 'ok' ? 'ok' : tk === 'energy' ? 'energy' : '';
       if (tk) this.tuto.innerHTML = ({
         drag:   "<b>← GLISSE →</b><span>fais glisser ton doigt à gauche et à droite<br>pour déplacer la boule</span>",
+        energy: "<i class=\"tArrow\"></i><b>JAUGE D'ÉNERGIE</b><span>Attention : c'est ta jauge d'énergie.<br>Elle te permet de voir les obstacles.</span>",
         tap0:   "<b>TAPE L'ÉCRAN</b><span>révèle les obstacles invisibles<br>(jeu au ralenti : essaie !)</span>",
         tap:    "<b>OBSTACLE DEVANT !</b><span>tape l'écran pour le voir</span>",
         danger: "<b>ATTENTION !</b><span>tape l'écran maintenant<br>pour voir le mur</span>",
@@ -4985,9 +4924,9 @@ const Hud = {
         nudge:  "<b>TAPE !</b><span>pour voir le mur devant toi</span>",
       })[tk];
     }
-    this.pause.style.display = state === 'paused' ? '' : 'none';
+    const pd = state === 'paused' ? '' : 'none'; if (pd !== this.pd) { this.pd = pd; this.pause.style.display = pd; }
     const lim = g.mode === 'blitz' ? CFG.BLITZ_TIME : g.mode === 'zen' ? CFG.ZEN_TIME : 0;
-    this.daily.style.display = g.mode === 'daily' || lim ? '' : 'none';
+    const dd = g.mode === 'daily' || lim ? '' : 'none'; if (dd !== this.dd) { this.dd = dd; this.daily.style.display = dd; }
     if (lim) this.daily.textContent = `${MODES[g.mode].name.split(' ')[0]} · ${Math.max(0, lim - g.T).toFixed(1).replace('.', DEC())} s`;
     else if (g.mode === 'daily') this.daily.textContent = 'DÉFI DU JOUR';
   },
@@ -4996,14 +4935,14 @@ const Hud = {
 /* ---------- Roue cadeau : un tour gratuit toutes les 12 h ----------
    Le gain est tiré (pondéré) et enregistré AVANT l'animation : fermer l'app ne redonne pas de tour. */
 const WHEEL_SEGS = [
-  { kind: 'c', v: 3,  w: 16, col: '0,240,255' },
-  { kind: 'c', v: 8,  w: 13, col: '150,110,255' },
+  { kind: 'c', v: 2,  w: 16, col: '0,240,255' },
+  { kind: 'c', v: 4,  w: 13, col: '150,110,255' },
   { kind: 's',         w: 6,  col: '255,255,255' },
-  { kind: 'c', v: 13,  w: 14, col: '255,95,210' },
-  { kind: 'c', v: 3,  w: 16, col: '70,255,180' },
-  { kind: 'c', v: 15, w: 10, col: '255,181,71' },
-  { kind: 'c', v: 8,  w: 13, col: '110,170,255' },
-  { kind: 'c', v: 23, w: 6,  col: '255,120,150' },
+  { kind: 'c', v: 7,  w: 14, col: '255,95,210' },
+  { kind: 'c', v: 2,  w: 16, col: '70,255,180' },
+  { kind: 'c', v: 8, w: 10, col: '255,181,71' },
+  { kind: 'c', v: 4,  w: 13, col: '110,170,255' },
+  { kind: 'c', v: 12, w: 6,  col: '255,120,150' },
 ];
 const Wheel = {
   cv: $('wheelCv'), ang: 0, spinning: false, last: -1,
@@ -5172,13 +5111,13 @@ const DECORS = {
 };
 // Route des échos : des étapes de 5 récompenses (pièces, pièces, cadeau mystère, décor, bonus)
 const ROAD_CHAPTERS = [
-  { cost: [40, 55, 75, 95, 120], r: [{ t: 'c', v: 5 }, { t: 'c', v: 5 }, { t: 'c', v: 5 }, { t: 'gift', id: 'disco' }, { t: 'decor', id: 'earth' }] },   // fin d'étape = nouveau décor
-  { cost: [175, 175, 175, 175, 175], r: [{ t: 'c', v: 10 }, { t: 'c', v: 10 }, { t: 'c', v: 10 }, { t: 'gift', id: 'heel' }, { t: 'decor', id: 'mars' }] },   // fin d'étape = nouveau décor
-  { cost: [225, 225, 225, 225, 225], r: [{ t: 'c', v: 13 }, { t: 'c', v: 13 }, { t: 'c', v: 13 }, { t: 'gift', id: 'meteor' }, { t: 'decor', id: 'moon' }] },   // fin d'étape = nouveau décor
-  { cost: [290, 290, 290, 290, 290], r: [{ t: 'c', v: 18 }, { t: 'c', v: 18 }, { t: 'c', v: 18 }, { t: 'gift', id: 'rugby' }, { t: 'decor', id: 'ocean' }] },   // fin d'étape = nouveau décor
-  { cost: [350, 350, 350, 350, 350], r: [{ t: 'c', v: 28 }, { t: 'c', v: 28 }, { t: 'c', v: 28 }, { t: 'gift', id: 'sperm' }, { t: 'decor', id: 'glacier' }] },   // fin d'étape = nouveau décor
+  { cost: [40, 55, 75, 95, 120], r: [{ t: 'c', v: 3 }, { t: 'c', v: 3 }, { t: 'c', v: 3 }, { t: 'gift', id: 'disco' }, { t: 'decor', id: 'earth' }] },   // fin d'étape = nouveau décor
+  { cost: [175, 175, 175, 175, 175], r: [{ t: 'c', v: 5 }, { t: 'c', v: 5 }, { t: 'c', v: 5 }, { t: 'gift', id: 'heel' }, { t: 'decor', id: 'mars' }] },   // fin d'étape = nouveau décor
+  { cost: [225, 225, 225, 225, 225], r: [{ t: 'c', v: 7 }, { t: 'c', v: 7 }, { t: 'c', v: 7 }, { t: 'c', v: 20 }, { t: 'decor', id: 'moon' }] },   // fin d'étape = nouveau décor
+  { cost: [290, 290, 290, 290, 290], r: [{ t: 'c', v: 9 }, { t: 'c', v: 9 }, { t: 'c', v: 9 }, { t: 'c', v: 25 }, { t: 'decor', id: 'ocean' }] },   // fin d'étape = nouveau décor
+  { cost: [350, 350, 350, 350, 350], r: [{ t: 'c', v: 14 }, { t: 'c', v: 14 }, { t: 'c', v: 14 }, { t: 'gift', id: 'sperm' }, { t: 'decor', id: 'glacier' }] },   // fin d'étape = nouveau décor
 ];
-const ROAD_AFTER = { cost: 400, r: [{ t: 'c', v: 25 }, { t: 'c', v: 25 }, { t: 'c', v: 30 }, { t: 'c', v: 30 }, { t: 'c', v: 45 }] };   // ensuite : pièces
+const ROAD_AFTER = { cost: 400, r: [{ t: 'c', v: 13 }, { t: 'c', v: 13 }, { t: 'c', v: 15 }, { t: 'c', v: 15 }, { t: 'c', v: 23 }] };   // ensuite : pièces
 const ROAD = ROAD_CHAPTERS.flatMap(c => c.r);
 const decorStep = id => Math.floor(ROAD.findIndex(r => r.t === 'decor' && r.id === id) / 5) + 1;   // étape (de 5 récompenses) qui débloque ce décor
 const roadReward = i => ROAD[i] || ROAD_AFTER.r[i % 5];
@@ -5213,7 +5152,7 @@ function grantRoad(r) {
   if (r.t === 'c') save.crystals += r.v;
   else if (r.t === 'decor') { if (!save.decors.includes(r.id)) save.decors.push(r.id); save.decor = r.id; }       // équipé direct : visible dès la partie suivante
   else if (r.t === 'mode') { if (!MODES[r.id].soon && !save.modes.includes(r.id)) save.modes.push(r.id); }
-  else if (r.t === 'gift') { if (save.orbs.includes(r.id)) save.crystals += 15; else unlockSkin('orb', r.id); }   // déjà possédé → 100 ◆
+  else if (r.t === 'gift') { if (save.orbs.includes(r.id)) save.crystals += 8; else unlockSkin('orb', r.id); }   // déjà possédé → 100 ◆
   else { unlockSkin(r.kind, r.id); }
 }
 // Ajoute les points ; renvoie l'état d'avant pour l'animation
@@ -5499,7 +5438,7 @@ $('btnMode').addEventListener('click', e => { return;
 });
 // Objectif du jour : même pour tous (tiré de la date), récompensé une seule fois
 const dailyTarget = () => 400 + 60 * (hashStr('cible-' + todayKey()) % 11);
-const dailyReward = () => 3 + Math.round(dailyTarget() / 100);
+const dailyReward = () => Math.round((3 + dailyTarget() / 100) / 2);
 function renderDaily() {
   const d = save.daily.date === todayKey() ? save.daily : { best: 0, tries: 0 }, tg = dailyTarget(), done = save.daily.date === todayKey() && save.daily.claimed;
   $('dlDate').textContent = new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -5620,11 +5559,22 @@ save.modes = ['classic']; save.mode = 'classic';   // plus de modes : un seul je
 if (save.roadV !== 2) { save.roadV = 2; save.road = { step: 0, pts: 0 }; }   // nouvelle route en étapes de 5
 ROAD.forEach((r, i) => { if (r.t === 'decor' && i < ((save.road && save.road.step) || 0) && !save.decors.includes(r.id)) save.decors.push(r.id); });   // étapes déjà passées
 if (!DECORS[save.decor]) save.decor = 'space';
+save.orbs = save.orbs.filter(id => ORB_SKINS.some(o => o.id === id)); if (!save.orbs.includes('white')) save.orbs.unshift('white');
+if (!save.orbs.includes(save.orb)) save.orb = 'white';
 ensureMissions(); ensureWeek(); persist();
 Rec.init();
 refreshMenu();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {});
-Bench.run(ms => { try { Bench.apply(ms); } catch (e) {} try { GLR.decide(); GLR.sync(); } catch (e) {} Bench.finished = true; });   // test de puissance pendant le logo de chargement
+const DEV_VER = 2, devKey = () => [screen.width, screen.height, window.devicePixelRatio || 1, navigator.hardwareConcurrency || 0, navigator.deviceMemory || 0].join('x');
+const benchDone = fresh => ms => {
+  try { Bench.apply(ms); } catch (e) {}
+  try { if (fresh) GLR.decide(); else { const d = save.dev; GLR.ms2d = d.ms2d; GLR.msgl = d.msgl; GLR.prefer = !!d.gl && !save.glBad; } GLR.sync(); } catch (e) {}
+  if (fresh && ms != null) { save.dev = { v: DEV_VER, k: devKey(), ms, gl: GLR.prefer, ms2d: GLR.ms2d, msgl: GLR.msgl, n: 0 }; persist(); }
+  Bench.finished = true; try { AudioSys.loadSong(); } catch (e) {} try { todayFr(); } catch (e) {}
+};
+// Déjà mesuré sur ce téléphone : on reprend le résultat (le chargement gagne ~1 s sur un petit Android). Re-mesure tous les 15 lancements.
+if (save.dev && save.dev.v === DEV_VER && save.dev.k === devKey() && save.dev.ms != null && (save.dev.n || 0) < 15) { save.dev.n = (save.dev.n || 0) + 1; persist(); setTimeout(() => benchDone(false)(save.dev.ms), 0); }
+else Bench.run(benchDone(true));   // test de puissance pendant le logo de chargement
 requestAnimationFrame(t => { lastFrame = t; requestAnimationFrame(loop); });
 
 /* =====================================================================
@@ -5640,7 +5590,7 @@ function hideNativeSplash() {
 const Intro = {
   // Chargement : le logo ECHO sur les étoiles (comme l'image de lancement de l'app), seule l'hélice du O tourne doucement.
   // Puis l'onde d'écho part du logo, qui glisse à sa place dans l'accueil.
-  on: false, busy: false, HOLD: 800,
+  on: false, busy: false, HOLD: 300,
   dy() { return 0; }, draw() {}, update() {},
   start() {
     if (/[?&]nointro/.test(location.search)) { hideNativeSplash(); return; }
@@ -5668,23 +5618,35 @@ const Intro = {
     // même quand le jeu est occupé à charger), puis file jusqu'au bout dès que tout est prêt.
     const bar = this.bar = document.createElement('div'); bar.className = 'i-bar'; bar.innerHTML = '<i></i>'; el.appendChild(bar);
     bar.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 400, fill: 'forwards' });
-    this.barA = bar.firstChild.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(.6)', offset: 0.3 }, { transform: 'scaleX(.82)', offset: 0.65 }, { transform: 'scaleX(.92)' }], { duration: 5000, delay: 400, easing: 'linear', fill: 'forwards' });
+    bar.firstChild.style.transform = 'scaleX(0)'; bar.firstChild.style.transition = 'transform .35s linear'; this._p = 0; this._t0 = performance.now();
+    this._bt = setInterval(() => this.setBar(), 100);
     this._lt = setTimeout(() => this.whenReady(0), this.HOLD);
   },
   // La jauge finit sa course (0,25 s), s'efface, puis la transition démarre
+  // Avancement réel : téléchargement de la musique (75 %), puis décodage (le reste) ; ne recule jamais
+  musicReady() { const A = AudioSys; return A.stream || A.songState === 'ready'; },
+  setBar() {
+    const f = this.bar && this.bar.firstChild; if (!f) return;
+    const A = AudioSys, el = (performance.now() - this._t0) / 1000;
+    let p = this.musicReady() ? 0.96 : 0.06 + 0.72 * (A.dl || 0);
+    if (!this.musicReady() && A.dl >= 1) { this._td = this._td || performance.now(); p += Math.min(0.16, (performance.now() - this._td) / 1000 * 0.06); }   // décodage en cours
+    p = Math.max(p, Math.min(0.2, el * 0.12));
+    if (p > this._p) { this._p = p; f.style.transform = `scaleX(${p.toFixed(3)})`; }
+  },
   fillBar(then) {
     const bar = this.bar; if (!bar) return then();
     const f = bar.firstChild; let cur = 0.5;
-    try { cur = new DOMMatrixReadOnly(getComputedStyle(f).transform).a; this.barA.cancel(); } catch (e) {}
-    f.animate([{ transform: `scaleX(${cur})` }, { transform: 'scaleX(1)' }], { duration: 250, easing: 'ease-out', fill: 'forwards' });
-    bar.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, delay: 270, fill: 'forwards' });
-    this.bar = null; this._lt = setTimeout(then, 460);
+    clearInterval(this._bt);
+    try { cur = new DOMMatrixReadOnly(getComputedStyle(f).transform).a; f.style.transition = 'none'; f.style.transform = `scaleX(${cur})`; } catch (e) {}
+    f.animate([{ transform: `scaleX(${cur})` }, { transform: 'scaleX(1)' }], { duration: 200, easing: 'ease-out', fill: 'forwards' });
+    bar.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, delay: 180, fill: 'forwards' });
+    this.bar = null; this._lt = setTimeout(then, 320);
   },
   // On ne lance la transition que lorsque tout le travail de démarrage est fini (test de puissance compris) :
   // pendant le glissement, le téléphone n'a plus rien d'autre à faire → animation fluide même sur un petit appareil.
   whenReady(n) {
     if (!this.on) return;
-    if (!Bench.finished && n < 60) { this._lt = setTimeout(() => this.whenReady(n + 1), 50); return; }
+    if ((!Bench.finished || !this.musicReady()) && n < 240) { this._lt = setTimeout(() => this.whenReady(n + 1), 50); return; }   // tout est prêt, musique comprise (12 s max)
     this.prep();
     const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
     idle(() => this.fillBar(() => requestAnimationFrame(() => requestAnimationFrame(() => this.go()))), { timeout: 600 });
@@ -5717,7 +5679,7 @@ const Intro = {
   },
   finish(skipped) {
     hideNativeSplash(); Q.cool = 2;
-    if (!this.on) return; this.on = this.busy = false; clearTimeout(this._lt);
+    if (!this.on) return; this.on = this.busy = false; clearTimeout(this._lt); clearInterval(this._bt);
     const el = this.el; el.removeEventListener('pointerdown', this._skip);
     lastFrame = performance.now();
     // l'hélice du vrai logo reprend exactement au même angle (aucun saut visible)
@@ -5742,6 +5704,6 @@ else {
 window.addEventListener('load', () => setTimeout(() => AudioSys.loadSong(), 1500));
 
 </script>
-<script>window.ECHO_SONG_URL='song.mp3';window.ECHO_SONG_EL='song.mp3';</script>
+<script>window.ECHO_SONG_URL='song.mp3';window.ECHO_SONG_EL='song.mp3';try { AudioSys.prefetch(); } catch (e) {}</script>
 </body>
 </html>
