@@ -2084,9 +2084,11 @@ const FpsBox = {
 const Shed = {
   lv: 0, acc: 0, n: 0, good: 0,
   base() { return Q.tier >= TIERS.length - 1 ? 1 : 0; },             // qualité la plus légère : décor réduit d'office
+  max: 0,
   tick(dt) {
     if (state !== 'play' || dt > 0.25) { this.acc = 0; this.n = 0; return; }
     if (this.lv < this.base()) this.lv = this.base();
+    if (this.lv > this.max) this.max = this.lv;
     this.acc += dt; this.n++;
     if (this.acc < 0.4) return;
     const avg = this.acc / this.n, tgt = PACE.div / PACE.hz; this.acc = 0; this.n = 0;
@@ -2094,11 +2096,14 @@ const Shed = {
     else if (avg < tgt * 1.05) { if (++this.good >= 10 && this.lv > this.base()) { this.lv--; this.good = 0; } }
     else this.good = 0;
   },
-  newRun() { this.lv = Math.max(this.base(), this.lv - 1); this.good = 0; },
+  newRun() { this.lv = Math.max(this.base(), this.lv - 1); this.good = 0; this.max = this.lv; },
   keep(k) { return this.lv < 2 || Math.random() >= (this.lv >= 3 ? 0.75 : 0.5); },   // garde-t-on cette particule de décor ?
 };
+// Netteté adaptative (qualités ECO / MIN / LITE) : après une partie parfaitement fluide, l'image passe à la résolution
+// au-dessus (×1,25 puis ×1,5) ; au moindre ralentissement, elle redescend AVANT de toucher aux effets. Jamais en pleine partie.
+const RES_STEPS = [1, 1.25, 1.5];
 const Q = {
-  mode: save.quality || 'auto',
+  mode: save.quality || 'auto', boost: Math.max(0, Math.min(2, save.resBoost | 0)),
   tier: 0, acc: 0, n: 0, cool: 2, good: 0, ceiling: 0,
   init() { this.tier = this.mode === 'high' ? 0 : this.mode === 'low' ? 2 : (save.autoTier != null ? Math.max(save.autoTier, WEAK ? 2 : 0) : (WEAK ? 2 : IS_MOBILE ? 1 : 0)); this.ceiling = this.mode === 'auto' && save.autoTier != null ? save.autoTier : 0; },
   get fx() { return (WEAK ? TIERS_WEAK : TIERS)[this.tier]; },
@@ -2106,7 +2111,7 @@ const Q = {
   hi() { return this.tier === 0; },
   label() { return this.mode === 'auto' ? `AUTO·${this.fx.name}${Bench.ms != null ? ' · ' + Math.round(Bench.ms) + ' ms' : ''}` : this.mode === 'high' ? 'ULTRA' : 'ECO'; },
   cycle() { this.mode = { auto: 'high', high: 'low', low: 'auto' }[this.mode]; save.quality = this.mode; if (this.mode === 'auto') delete save.autoTier; this.init(); this.cool = 2; persist(); resize(); },
-  set(t) { if (t === this.tier) return; this.tier = t; this.cool = 2; if (this.mode === 'auto') { save.autoTier = t; persist(); } resize(); },
+  set(t) { if (t === this.tier) return; this.boost = 0; save.resBoost = 0;   /* nouvelle qualité : on repart de sa netteté de base */ this.tier = t; this.cool = 2; if (this.mode === 'auto') { save.autoTier = t; persist(); } resize(); },
   // Règle d'or : la qualité ne change JAMAIS pendant une partie (chaque changement refait l'image de zéro = un gel).
   // Pendant la partie on mesure ; la décision s'applique à la fin, dans le menu, là où un court gel ne se voit pas.
   // Seules exceptions (sans aucun gel) : passer à une cadence régulière plus basse (45 ou 30 images/s).
@@ -2137,6 +2142,10 @@ const Q = {
     const r = this.run;
     if (r.n > 120) {
       const rf = r.n / r.t, slowK = r.slow / r.n; this.run = { t: 0, n: 0, slow: 0 }; this.emDone = false; this.emerg = 0;
+      const smooth = rf > cap * 0.96 && slowK < 0.01 && Shed.max <= Shed.base();
+      const setBoost = b => { this.boost = b; save.resBoost = b; persist(); resize(); };
+      if (this.tier >= 2 && this.boost > 0 && !smooth) { setBoost(this.boost - 1); return; }   // ça a ralenti : d'abord on rend la netteté gagnée
+      if (this.tier >= 2 && smooth && this.boost < 2 && DPR < Math.min(window.devicePixelRatio || 1, 2) - 0.01) { setBoost(this.boost + 1); return; }   // parfait : un cran plus net
       if ((rf < cap * 0.85 || slowK > 0.08) && GLR.on && !GLR.tried2d) {   // partie lente avec la carte graphique : on essaie d'abord l'ancien dessin
         GLR.tried2d = true; GLR.prefer = false; save.glPref = false; save.glBad = 1; persist(); resize(); return;   // retenu pour les prochains lancements
       }
@@ -2201,6 +2210,37 @@ const Bench = {
   },
 };
 let NOW = 0, FRAME = 0, LOFX = false;
+/* ---------- Images préparées (méthode Geometry Dash) ----------
+   Sur les qualités légères, chaque élément (halo de la boule, cristaux, gouttes, éclats, vitres…) est dessiné UNE fois
+   dans une petite image, à la résolution de l'écran, puis simplement posé à chaque image (une copie = presque gratuit
+   pour la puce graphique). Les couleurs qui glissent sont arrondies pour réutiliser les mêmes images. */
+const SPR = {
+  m: new Map(), sc: 1,
+  on() { return Q.tier >= 2; },
+  reset() { this.m.clear(); },
+  // image de w×h unités de jeu, dessinée par draw(x) centrée sur (w/2, h/2)
+  get(key, w, h, draw) {
+    const k = key + '@' + this.sc; let c = this.m.get(k);
+    if (c) return c;
+    const sc = this.sc; c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * sc)); c.height = Math.max(1, Math.ceil(h * sc));
+    const x = c.getContext('2d'); x.setTransform(sc, 0, 0, sc, c.width / 2, c.height / 2); draw(x);
+    this.m.set(k, c); if (this.m.size > 260) this.m.delete(this.m.keys().next().value);
+    return c;
+  },
+  put(c, x, y, w, h) { ctx.drawImage(c, x - w / 2, y - h / 2, w, h); },
+};
+const QRGBC = new Map();
+function qrgbC(s) {   // arrondi plus large (pas de 32) pour les grandes vitres translucides : l'écart ne se voit pas
+  let v = QRGBC.get(s); if (v) return v;
+  v = s.split(',').map(n => Math.min(255, Math.round(+n / 32) * 32)).join(',');
+  if (QRGBC.size > 2000) QRGBC.clear(); QRGBC.set(s, v); return v;
+}
+const QRGB = new Map();
+function qrgb(s) {   // couleur arrondie (pas de 8) : une transition de palette réutilise une poignée d'images au lieu d'en créer 120
+  let v = QRGB.get(s); if (v) return v;
+  v = s.split(',').map(n => Math.min(255, Math.round(+n / 8) * 8)).join(',');
+  if (QRGB.size > 2000) QRGB.clear(); QRGB.set(s, v); return v;
+}
 // distance sans créer d'objet en mémoire (Math.hypot en créait un à chaque appel, des milliers de fois par image)
 function hyp(x, y) { return Math.sqrt(x * x + y * y); }
 // Réservoir de particules : les particules disparues sont réutilisées au lieu d'être jetées puis recréées
@@ -2474,7 +2514,8 @@ function resize() {
     H = clamp(W * ch / cw, CFG.H_MIN, CFG.H_MAX);
     ch = cw * H / W; if (ch > vh) { ch = vh; cw = ch * W / H; }
   }
-  DPR = Math.min(window.devicePixelRatio || 1, Q.fx.dpr);
+  SPR.reset();
+  DPR = Math.min(window.devicePixelRatio || 1, Q.tier >= 2 && Q.boost ? Math.min(2, Q.fx.dpr * RES_STEPS[Q.boost]) : Q.fx.dpr);
   document.documentElement.classList.toggle('lite', Q.fx.name === 'LITE');
   document.documentElement.classList.toggle('noblur', Q.tier >= 3);
   LOFX = Q.tier >= 3;   // MIN et LITE : sous-couches discrètes des effets allégées
@@ -3463,6 +3504,13 @@ function drawPigments() {
   for (const p of G.pigs) {
     if (p.taken) continue; const y = sy(p.wy); if (y < -24 || y > H + 24) continue;
     const rgb = PIGMENTS[p.k].rgb, bob = Math.sin(NOW * 4 + p.x) * 1.5;
+    if (SPR.on()) {
+      ctx.globalCompositeOperation = 'lighter';
+      SPR.put(SPR.get('pigG' + rgb, 48, 48, c => { const g2 = c.createRadialGradient(0, 0, 0, 0, 0, 24); g2.addColorStop(0, `rgba(${rgb},0.4)`); g2.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g2; c.fillRect(-24, -24, 48, 48); }), p.x, y, 48, 48);
+      ctx.globalCompositeOperation = 'source-over';
+      SPR.put(SPR.get('pigD' + rgb, 16, 22, c => drawDrop(c, 0, 1.5, 6.5, rgb)), p.x, y + bob - 1.5, 16, 22);
+      continue;
+    }
     ctx.globalCompositeOperation = 'lighter';
     const gr = ctx.createRadialGradient(p.x, y, 0, p.x, y, 24); gr.addColorStop(0, `rgba(${rgb},0.4)`); gr.addColorStop(1, `rgba(${rgb},0)`);
     ctx.fillStyle = gr; ctx.fillRect(p.x - 24, y - 24, 48, 48);
@@ -3505,8 +3553,9 @@ function drawLiquid() {
   ctx.beginPath(); ctx.moveTo(0, y0); surf(); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 0.8;
   if (Shed.lv < 1) for (let i = 0; i < 10; i++) {
-    const bx = (i * 53.7 + Math.sin(NOW + i) * 10 + W) % W, by = H - ((NOW * (20 + i * 3) + i * 41) % h);
-    ctx.beginPath(); ctx.arc(bx, by, 1.2 + (i % 3), 0, TAU); ctx.stroke();
+    const bx = (i * 53.7 + Math.sin(NOW + i) * 10 + W) % W, by = H - ((NOW * (20 + i * 3) + i * 41) % h), br = 1.2 + (i % 3);
+    if (SPR.on()) { const d = 2 * br + 2; SPR.put(SPR.get('bub' + (i % 3), d, d, c => { c.beginPath(); c.arc(0, 0, br, 0, TAU); c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 0.8; c.stroke(); }), bx, by, d, d); continue; }
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.stroke();
   }
   ctx.globalCompositeOperation = 'source-over';
 }
@@ -3697,6 +3746,14 @@ function drawRays(list = G.waves, T = G.T, yFn = sy) {
 // Petit éclat en étoile (lumière qui accroche une arête)
 function drawSparkle(x, y, s, a) {
   if (a <= 0.02) return;
+  if (SPR.on()) {
+    const qc = qrgb(waveRGB), S0 = 12;
+    const im = SPR.get('spk' + qc, S0 * 2 + 2, S0 * 2 + 2, c => { const g2 = c.createRadialGradient(0, 0, 0, 0, 0, S0 * 0.6); g2.addColorStop(0, '#fff'); g2.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g2; c.beginPath(); c.arc(0, 0, S0 * 0.6, 0, TAU); c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.moveTo(-S0, 0); c.lineTo(S0, 0); c.moveTo(0, -S0); c.lineTo(0, S0); c.stroke();
+      c.strokeStyle = `rgba(${qc},0.8)`; c.lineWidth = 0.7; c.beginPath(); c.moveTo(-S0 * 0.45, -S0 * 0.45); c.lineTo(S0 * 0.45, S0 * 0.45); c.moveTo(S0 * 0.45, -S0 * 0.45); c.lineTo(-S0 * 0.45, S0 * 0.45); c.stroke(); });
+    const k = s / S0, d = (S0 * 2 + 2) * k;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, a); ctx.translate(x, y); ctx.rotate(NOW * 0.8); ctx.drawImage(im, -d / 2, -d / 2, d, d); ctx.restore(); return;
+  }
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, y); ctx.rotate(NOW * 0.8);
   const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, s * 0.6);
   gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -3718,8 +3775,46 @@ function rr(x, y, w, h, r, c = ctx) {
 const sy = wy => PY - (wy - G.dist);
 
 // Verre : réfraction du fond, épaisseur (biseau), reflet qui glisse, bords qui accrochent la lumière
+function glassPaint(c, x, y, w, h, glint, danger, part) {
+  if (part === 'fill') {
+  const gr = c.createLinearGradient(x, y, x + w, y + h);
+  if (danger) { gr.addColorStop(0, `rgba(${dangerRGB},0.28)`); gr.addColorStop(1, `rgba(${dangerRGB},0.1)`); }
+  else { gr.addColorStop(0, `rgba(${waveRGB},0.2)`); gr.addColorStop(0.5, `rgba(${dangerRGB},0.1)`); gr.addColorStop(1, `rgba(${waveRGB},0.08)`); }
+  rr(x, y, w, h, 3, c); c.fillStyle = gr; c.fill();
+  const vg = c.createLinearGradient(0, y, 0, y + h); vg.addColorStop(0, 'rgba(255,255,255,0.14)'); vg.addColorStop(0.45, 'rgba(255,255,255,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.3)');
+  c.fillStyle = vg; c.fill();
+  const iw = Math.max(0, w - 6);
+  c.fillStyle = 'rgba(255,255,255,0.38)'; c.fillRect(x + 3, y + 1.4, iw, 1.2); c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(x + 3, y + h - 2.4, iw, 1.2);
+  return; }
+  rr(x, y, w, h, 3, c); c.globalCompositeOperation = 'lighter';          // bord néon : image à part, posée en mode « lumière »
+  const ec = danger ? dangerRGB : waveRGB, k = 1 + glint * 1.8;
+  if (part !== 'white') { c.strokeStyle = `rgba(${ec},${0.34 * k})`; c.lineWidth = 3; c.stroke(); }
+  if (part !== 'color') { c.strokeStyle = `rgba(255,255,255,${0.5 + 0.5 * glint})`; c.lineWidth = 1; c.stroke(); }
+  c.globalCompositeOperation = 'source-over';
+}
 function drawGlass(x, y, w, h, a, glint, danger) {
   if (w <= 0.5 || a <= 0.01) return;
+  if (SPR.on() && LOFX) {
+    // taille arrondie (4 px en largeur, 12 px en hauteur) puis étirée à la vraie taille : un mur qui « respire » garde la même image
+    const wq = Math.max(4, Math.round(w / 4) * 4), hq = Math.max(4, Math.round(h / 12) * 12), gl = Math.round(clamp(glint, 0, 1) * 3);
+    const key = `${wq}x${hq}${danger ? 'd' : ''}|${qrgbC(waveRGB)}|${qrgbC(dangerRGB)}`;
+    const fill = SPR.get('glf' + key, wq + 6, hq + 6, c => glassPaint(c, -wq / 2, -hq / 2, wq, hq, 0, danger, 'fill'));
+    const dx = x - 3 * w / wq, dy = y - 3 * h / hq, dw = (wq + 6) * w / wq, dh = (hq + 6) * h / hq;
+    ctx.globalAlpha = a; ctx.drawImage(fill, dx, dy, dw, dh);
+    // bord néon en « 9 morceaux » : coins posés tels quels, côtés étirés seulement dans leur longueur → traits nets à toute taille
+    const B = 24, M = 3, C = 8, T0 = B + 2 * M, qe = qrgbC(danger ? dangerRGB : waveRGB);
+    ctx.globalCompositeOperation = 'lighter';
+    // deux images (néon coloré, filet blanc) ajoutées l'une après l'autre, exactement comme les deux traits d'origine
+    for (const part of ['color', 'white']) {
+    const edge = SPR.get('gle' + part + gl + (danger ? 'd' : '') + (part === 'color' ? qe : ''), T0, T0, c => glassPaint(c, -B / 2, -B / 2, B, B, gl / 3, danger, part));
+    const sx = edge.width / T0, ex = x - M, ey = y - M, ew = w + 2 * M, eh = h + 2 * M, mw = Math.max(0, ew - 2 * C), mh = Math.max(0, eh - 2 * C), sc = C * sx, sm = (T0 - 2 * C) * sx, se = (T0 - C) * sx;
+    ctx.drawImage(edge, 0, 0, sc, sc, ex, ey, C, C); ctx.drawImage(edge, se, 0, sc, sc, ex + ew - C, ey, C, C);
+    ctx.drawImage(edge, 0, se, sc, sc, ex, ey + eh - C, C, C); ctx.drawImage(edge, se, se, sc, sc, ex + ew - C, ey + eh - C, C, C);
+    if (mw > 0) { ctx.drawImage(edge, sc, 0, sm, sc, ex + C, ey, mw, C); ctx.drawImage(edge, sc, se, sm, sc, ex + C, ey + eh - C, mw, C); }
+    if (mh > 0) { ctx.drawImage(edge, 0, sc, sc, sm, ex, ey + C, C, mh); ctx.drawImage(edge, se, sc, sc, sm, ex + ew - C, ey + C, C, mh); }
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; return;
+  }
   ctx.globalAlpha = a;
   const gr = ctx.createLinearGradient(x, y, x + w, y + h);
   if (danger) { gr.addColorStop(0, `rgba(${dangerRGB},0.28)`); gr.addColorStop(1, `rgba(${dangerRGB},0.1)`); }
@@ -3809,6 +3904,13 @@ function drawCrystals() {
     const y = sy(c.wy); if (y < -20 || y > H + 20) continue;
     const e = T - c.revealAt, lit = e >= 0 && e < CFG.REVEAL_TIME ? 1 - e / CFG.REVEAL_TIME : 0;
     const pul = 0.5 + 0.5 * Math.sin(T * 4 + c.ph), a = 0.45 + 0.25 * pul + 0.4 * lit, r = 7;
+    if (SPR.on()) {                                    // halo + diamant préparés une fois, tournés et posés
+      ctx.globalAlpha = Math.min(1, a);
+      SPR.put(SPR.get('cryG', 52, 52, x => { const g2 = x.createRadialGradient(0, 0, 0, 0, 0, 26); g2.addColorStop(0, `rgba(${CFG.AMBER},0.35)`); g2.addColorStop(1, `rgba(${CFG.AMBER},0)`); x.fillStyle = g2; x.fillRect(-26, -26, 52, 52); }), c.x, y, 52, 52);
+      const dm = SPR.get('cryD', 2 * r + 4, 2 * r + 4, x => { x.beginPath(); x.moveTo(0, -r); x.lineTo(r * 0.7, 0); x.lineTo(0, r); x.lineTo(-r * 0.7, 0); x.closePath(); x.fillStyle = `rgba(${CFG.AMBER},0.5)`; x.fill(); x.strokeStyle = 'rgba(255,230,190,1)'; x.lineWidth = 1.2; x.stroke(); });
+      ctx.save(); ctx.translate(c.x, y); ctx.rotate(T * 1.2 + c.ph); ctx.drawImage(dm, -(r + 2), -(r + 2), 2 * r + 4, 2 * r + 4); ctx.restore(); ctx.globalAlpha = 1;
+      continue;
+    }
     const gr = ctx.createRadialGradient(c.x, y, 0, c.x, y, 26);
     gr.addColorStop(0, `rgba(${CFG.AMBER},${0.35 * a})`); gr.addColorStop(1, `rgba(${CFG.AMBER},0)`);
     ctx.fillStyle = gr; ctx.fillRect(c.x - 26, y - 26, 52, 52);
@@ -3979,12 +4081,19 @@ function drawOrb(x, y, T, alpha = 1, core = true) {
   const col = orbRGB(T), pulse = 0.5 + 0.5 * Math.sin(T * 6), r = 26 + pulse * 8;
   ctx.globalAlpha = alpha;
   ctx.globalCompositeOperation = 'lighter';
+  if (SPR.on()) {                                                                  // images préparées : halo + étincelles posés
+    const qc = qrgb(col), R = 34;
+    SPR.put(SPR.get('halo' + qc, R * 2, R * 2, c => { const g2 = c.createRadialGradient(0, 0, 0, 0, 0, R); g2.addColorStop(0, `rgba(${qc},0.4)`); g2.addColorStop(0.3, `rgba(${qc},0.14)`); g2.addColorStop(1, `rgba(${qc},0)`); c.fillStyle = g2; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); }), x, y, r * 2, r * 2);
+    const dot = SPR.get('dot' + qc, 4, 4, c => { c.fillStyle = `rgba(${qc},0.95)`; c.beginPath(); c.arc(0, 0, 1.3, 0, TAU); c.fill(); });
+    for (let i = 0; i < 3; i++) { const an = T * (2.4 + i * 0.9) + i * 2.1, rad = PR + 5 + 2 * Math.sin(T * 3 + i); SPR.put(dot, x + Math.cos(an) * rad, y + Math.sin(an) * rad * 0.85, 4, 4); }
+  } else {
   const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
   gr.addColorStop(0, `rgba(${col},0.4)`); gr.addColorStop(0.3, `rgba(${col},0.14)`); gr.addColorStop(1, `rgba(${col},0)`);
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
   for (let i = 0; i < 3; i++) {                                                  // étincelles en orbite
     const an = T * (2.4 + i * 0.9) + i * 2.1, rad = PR + 5 + 2 * Math.sin(T * 3 + i);
     ctx.fillStyle = `rgba(${col},0.95)`; ctx.beginPath(); ctx.arc(x + Math.cos(an) * rad, y + Math.sin(an) * rad * 0.85, 1.3, 0, TAU); ctx.fill();
+  }
   }
   ctx.globalCompositeOperation = 'source-over';
   if (core) drawOrbCore(x, y, T);
@@ -4076,6 +4185,12 @@ function drawOrbCore(x, y, T) {
   if (sk.art) { drawArtTinted(x, y, T, sk); return; }
   const col = orbRGB(T);
   const cr = PR - 1 + Math.sin(T * 4) * 0.7;                                     // noyau qui respire
+  if (SPR.on()) {
+    const qc = qrgb(col), B = PR + 3, k = cr / (PR - 1);
+    const im = SPR.get('core' + qc, B * 2, B * 2, c => { const R0 = PR - 1, g2 = c.createRadialGradient(-2, -2, 0, 0, 0, R0); g2.addColorStop(0, '#fff'); g2.addColorStop(0.55, '#fff'); g2.addColorStop(1, `rgb(${qc})`);
+      c.beginPath(); c.arc(0, 0, R0, 0, TAU); c.fillStyle = g2; c.fill(); c.beginPath(); c.arc(0, 0, PR + 0.5, 0, TAU); c.strokeStyle = `rgba(${qc},0.9)`; c.lineWidth = 1.3; c.stroke(); });
+    SPR.put(im, x, y, B * 2 * k, B * 2 * k); return;
+  }
   const cg = ctx.createRadialGradient(x - 2, y - 2, 0, x, y, cr);
   cg.addColorStop(0, '#fff'); cg.addColorStop(0.55, '#fff'); cg.addColorStop(1, `rgb(${col})`);
   ctx.beginPath(); ctx.arc(x, y, cr, 0, TAU); ctx.fillStyle = cg; ctx.fill();
@@ -4494,6 +4609,7 @@ function lensFX() {
 
 let lastFrame = performance.now();
 function render(dtReal, dtGame) {
+  SPR.sc = Math.round(Math.min(4, Math.max(2, S * 1.5)) * 4) / 4;   // images préparées un peu plus fines que l'écran : restent nettes une fois posées
   FRAME++;
   if (GLR.on) { GLR.begin(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cvs.width, cvs.height); }
   ctx.setTransform(S, 0, 0, S, 0, 0);
